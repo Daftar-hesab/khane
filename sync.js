@@ -6,7 +6,7 @@ const CFG=window.FIREBASE_CONFIG,APP_URL=location.origin+location.pathname.repla
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let fbp=null,AU=null,FS=null,GEN=0,unsub=[],live=false,mem=[],fly=new Map,need=false,claimed=false;
 const rid=n=>{const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';let s='';while(s.length<n)for(const x of crypto.getRandomValues(new Uint8Array(n*2)))if(x<248&&s.length<n)s+=a[x%62];return s};
-const fb=()=>fbp=fbp||new Promise((ok,no)=>{const s=document.createElement('script');s.src='firebase.js?v=19';s.onload=()=>{try{const x=FB.start(CFG);AU=x.auth;FS=x.fs;FB.emu?.(AU,FS);const u=FB.onAuthStateChanged(AU,()=>{u();ok()})}catch(e){no(e)}};s.onerror=()=>{fbp=null;no({code:'unavailable'})};document.head.append(s)});
+const fb=()=>fbp=fbp||new Promise((ok,no)=>{const s=document.createElement('script');s.src='firebase.js?v=20';s.onload=()=>{try{const x=FB.start(CFG);AU=x.auth;FS=x.fs;FB.emu?.(AU,FS);const u=FB.onAuthStateChanged(AU,()=>{u();ok()})}catch(e){no(e)}};s.onerror=()=>{fbp=null;no({code:'unavailable'})};document.head.append(s)});
 const wait=(p,ms=25000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),ms))]);
 const at=(...p)=>FB.doc(FS,'homes',...p);
 const mine=()=>C&&S.members.find(m=>m.uid===C.uid);

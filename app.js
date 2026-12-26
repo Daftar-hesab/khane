@@ -13,8 +13,8 @@ const goodCats=x=>{if(!x||!['out','in'].every(t=>Array.isArray(x[t])))return nul
 /* ---------- ابزار ---------- */
 const $=s=>document.querySelector(s);
 const ic=n=>(EN&&(n==='left'||n==='right')&&(n=n==='left'?'right':'left'),`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`);
-const fa=n=>Math.round(n).toLocaleString(EN?'en-US':'fa-IR');
-const fd=n=>EN?String(n):String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+const fa=n=>Math.round(n).toLocaleString('en-US');
+const fd=n=>String(n); // عددها در هر دو زبان انگلیسی نشان داده می‌شود
 const digits=s=>String(s).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 const num=s=>+digits(s).replace(/\D/g,'').slice(0,12)||0;
 const pad=n=>String(n).padStart(2,'0');
@@ -74,11 +74,11 @@ function change(msg,fn,noUndo){const prev=JSON.parse(JSON.stringify(S));fn();con
 let tab='home',mk=mkey(today()),q='',ft='',fu='';
 const inM=k=>S.tx.filter(t=>mkey(t.date)===k);
 const order=a=>a.slice().sort((x,y)=>y.date.localeCompare(x.date)||(y.at||0)-(x.at||0));
-const row=(t,day)=>{const c=catOf(t.type,t.cat);return`<button class="tx" data-act="edit" data-id="${esc(t.id)}"><span class="ic" style="--c:${c[2]}">${ic(c[1])}</span><span class="t"><b>${esc(t.desc||catName(t.type,t.cat))}</b><small>${esc([t.desc?catName(t.type,t.cat):'',S.members.length>1?who(t.by):'',day?dname(t.date):''].filter(Boolean).join(CM()))}</small></span><span class="m ${t.type}">${sg(t.type==='in'?'+':'−',t.a)}</span></button>`};
+const row=(t,day)=>{const c=catOf(t.type,t.cat);return`<button class="tx" data-act="edit" data-id="${esc(t.id)}"><span class="ic" style="--c:${c[2]}">${ic(c[1])}</span><span class="t"><b>${esc(catName(t.type,t.cat))}</b><small>${esc([day?dname(t.date):'',S.members.length>1?who(t.by):'',digits(t.desc||'')].filter(Boolean).join(CM()))}</small></span><span class="m ${t.type}">${sg(t.type==='in'?'+':'−',t.a)}</span></button>`};
 const empty=(i,m)=>`<div class="empty">${ic(i)}<span>${m}</span></div>`;
 const month=()=>`<div class="month"><button data-act="mon" data-d="-1" aria-label="${L('ماه قبل')}">${ic('right')}</button><b>${mname(mk)}</b><button data-act="mon" data-d="1" aria-label="${L('ماه بعد')}"${mk>=Math.max(mkey(today()),...S.tx.map(t=>mkey(t.date)))?' disabled':''}>${ic('left')}</button></div>`;
 const group=(a,f)=>{const o=new Map;a.forEach(t=>o.set(f(t),(o.get(f(t))||0)+t.a));return[...o].sort((x,y)=>y[1]-x[1])};
-const pct=(v,t)=>fd(Math.round(v/t*100))+(EN?'%':'٪');
+const pct=(v,t)=>fd(Math.round(v/t*100))+'%';
 
 const V={
 home(){const a=inM(mk),i=sum(a,'in'),o=sum(a,'out'),b=S.budget,p=b?o/b*100:0;
@@ -198,7 +198,7 @@ const daysTo=s=>Math.round((Date.parse(s+'T00:00Z')-Date.parse(today()+'T00:00Z'
 const dueT=s=>{const n=daysTo(s);return n<0?L('{0} روز گذشته',fd(-n)):n===0?L('امروز'):n===1?L('فردا'):L('{0} روز دیگر',fd(n))};
 const nextDue=r=>{let[y,m]=g2j(r.date);if(r.rep==='y')y++;else{y+=m===12?1:0;m=m%12+1}return j2g(y,m,Math.min(r.day,mlen(y,m)))};
 const ends=r=>!r.rep||r.n===1,byDue=()=>S.rem.slice().sort((a,b)=>a.date.localeCompare(b.date));
-const remRow=r=>{const c=catOf('out',r.cat),n=daysTo(r.date);return`<div class="rem"><button class="tx" data-act="remE" data-id="${esc(r.id)}"><span class="ic" style="--c:${c[2]}">${ic(c[1])}</span><span class="t"><b>${esc(r.title)}</b><small><span class="${n<=0?'out':''}">${dueT(r.date)}</span>${CM()}${dname(r.date)}${r.a?CM()+L('{0} تومان',fa(r.a)):''}</small></span></button><button class="chip" data-act="remP" data-id="${esc(r.id)}">${L('پرداخت شد')}</button></div>`};
+const remRow=r=>{const c=catOf('out',r.cat),n=daysTo(r.date);return`<div class="rem"><button class="tx" data-act="remE" data-id="${esc(r.id)}"><span class="ic" style="--c:${c[2]}">${ic(c[1])}</span><span class="t"><b>${esc(digits(r.title))}</b><small><span class="${n<=0?'out':''}">${dueT(r.date)}</span>${CM()}${dname(r.date)}${r.a?CM()+L('{0} تومان',fa(r.a)):''}</small></span></button><button class="chip" data-act="remP" data-id="${esc(r.id)}">${L('پرداخت شد')}</button></div>`};
 function nearRem(){const l=byDue().filter(r=>daysTo(r.date)<=7);return l.length?`<section class="card"><div class="head"><h2>${L('موعدهای نزدیک')}</h2><button data-act="rems">${L('همه')}</button></div>${l.slice(0,4).map(remRow).join('')}</section>`:''}
 function remForm(){const c=cats('out');if(!c.some(x=>x[0]===F.cat))c.unshift(catOf('out',F.cat));
  open(top_(F.id?L('ویرایش یادآور'):L('یادآور جدید'),'rems')+`<div class="sb">${F.id?'':`<div class="chips" style="margin-inline:-18px;padding-inline:18px">${RT.map(([k],i)=>[L(k),i]).map(([t,i])=>`<button class="chip${F.desc===t?' on':''}" data-act="remT" data-v="${i}">${t}</button>`).join('')}</div>`}
@@ -225,14 +225,14 @@ const A={
  undo(){undo?.();undo=null;$('#toast').classList.remove('on')},
  close,
  new(d){F={type:d.v,a:0,cat:cats(d.v)[0][0],date:today(),desc:'',by:defBy()};form();$('#amt').focus()},
- edit(d){const t=S.tx.find(x=>x.id===d.id);if(t){F={...t,desc:t.desc||''};form()}},
+ edit(d){const t=S.tx.find(x=>x.id===d.id);if(t){F={...t,desc:digits(t.desc||'')};form()}},
  type(d){if(F.type!==d.v){F.type=d.v;F.cat=cats(d.v)[0][0];redraw()}},
  cat(d){F.cat=d.v;redraw()},by(d){F.by=d.v;redraw()},
  date(){const j=g2j(F.date);P={y:j[0],m:j[1]};cal()},back(){form()},day(d){F.date=d.v;form()},
  cp(){P.pick=!P.pick;cal()},cm(d){P.m=+d.v;P.pick=false;cal()},
  cn(d){if(P.pick)P.y+=+d.d;else{const k=P.y*12+P.m-1+ +d.d;P.y=Math.floor(k/12);P.m=k%12+1}cal()},
  save(){if(F.rem)return A.remS();if(F.pay)return A.remOk();if(!F.a){const x=D.querySelector('.amt');x.classList.remove('bad');void x.offsetWidth;x.classList.add('bad');$('#amt').focus();return}
-  const t={...F,desc:F.desc.trim()};close();mk=mkey(t.date);
+  const t={...F,desc:digits(F.desc.trim())};close();mk=mkey(t.date);
   if(t.id)change(L('تغییرات ذخیره شد'),()=>S.tx=S.tx.map(x=>x.id===t.id?t:x));else change(t.type==='in'?L('درآمد ثبت شد'):L('هزینه ثبت شد'),()=>{t.id=newId();t.at=Date.now();S.tx.push(t);S.lastBy=t.by})},
  del(){const id=F.id;close();change(L('تراکنش حذف شد'),()=>S.tx=S.tx.filter(x=>x.id!==id))},
  budget(){ask(L('بودجه ماهانه'),`<div class="amt"><input id="bud" inputmode="numeric" autocomplete="off" placeholder="${L('۰')}" aria-label="${L('سقف هزینه به تومان')}" value="${S.budget?fa(S.budget):''}"><small>${L('تومان در ماه. برای حذف بودجه خالی بگذارید.')}</small></div>`,L('ذخیره'),'budS');$('#bud').focus()},

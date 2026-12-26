@@ -3,7 +3,7 @@
    متن فارسی کلید ترجمه است: L('متن {0}',مقدار). اگر ترجمه نباشد همان فارسی نشان داده می‌شود.
    انتخاب زبان فقط برای همین گوشی است؛ نام‌ها، توضیح‌ها و شناسه‌ی دسته‌ها در اطلاعات عوض نمی‌شود. */
 let EN=false;try{EN=localStorage.getItem('hesab-khane-lang')==='en'}catch(e){}
-const L=(s,...a)=>(EN&&DICT[s]||s).replace(/\{(\d)\}/g,(_,i)=>a[i]);
+const L=(s,...a)=>(EN&&DICT[s]||s).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/\{(\d)\}/g,(_,i)=>a[i]);
 // نام انگلیسی دسته‌های پیش‌فرض
 const CATE={'خوراک و خواربار':'Groceries','اجاره و مسکن':'Housing','قبوض':'Bills','حمل‌ونقل':'Transport','بچه‌ها و مدرسه':'Kids & school','سلامت و دارو':'Health','لباس و خرید':'Shopping','مهمانی و تفریح':'Leisure','تعمیرات خانه':'Repairs','اقساط و وام':'Loans','سایر':'Other','حقوق':'Salary','کار آزاد':'Freelance','اجاره دریافتی':'Rent received','هدیه':'Gift','یارانه':'Subsidy'};
 const DICT={

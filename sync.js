@@ -6,13 +6,13 @@ const CFG=window.FIREBASE_CONFIG,APP_URL=location.origin+location.pathname.repla
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let fbp=null,AU=null,FS=null,GEN=0,unsub=[],live=false,mem=[],fly=new Map,need=false,claimed=false;
 const rid=n=>{const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';let s='';while(s.length<n)for(const x of crypto.getRandomValues(new Uint8Array(n*2)))if(x<248&&s.length<n)s+=a[x%62];return s};
-const fb=()=>fbp=fbp||new Promise((ok,no)=>{const s=document.createElement('script');s.src='firebase.js?v=18';s.onload=()=>{try{const x=FB.start(CFG);AU=x.auth;FS=x.fs;FB.emu?.(AU,FS);const u=FB.onAuthStateChanged(AU,()=>{u();ok()})}catch(e){no(e)}};s.onerror=()=>{fbp=null;no({code:'unavailable'})};document.head.append(s)});
+const fb=()=>fbp=fbp||new Promise((ok,no)=>{const s=document.createElement('script');s.src='firebase.js?v=19';s.onload=()=>{try{const x=FB.start(CFG);AU=x.auth;FS=x.fs;FB.emu?.(AU,FS);const u=FB.onAuthStateChanged(AU,()=>{u();ok()})}catch(e){no(e)}};s.onerror=()=>{fbp=null;no({code:'unavailable'})};document.head.append(s)});
 const wait=(p,ms=25000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),ms))]);
 const at=(...p)=>FB.doc(FS,'homes',...p);
 const mine=()=>C&&S.members.find(m=>m.uid===C.uid);
 const waiting=()=>C?Object.keys(C.out).length:0;
 const ERR=e=>{const c=String(e?.code||'');console.error(e);
- return/email-already/.test(c)?'با این ایمیل قبلاً حساب ساخته شده. «ورود» را بزنید.':/invalid-email|missing-email/.test(c)?'ایمیل را درست وارد کنید.':/weak-password|missing-password/.test(c)?'رمز باید حداقل ۶ حرف باشد.':/wrong-password|user-not-found|invalid-credential|invalid-login/.test(c)?'ایمیل یا رمز درست نیست.':/too-many/.test(c)?'تلاش زیاد بود؛ چند دقیقه دیگر امتحان کنید.':/permission-denied/.test(c)?'اجازه‌ی این کار داده نشد.':/network|unavailable|timeout/.test(c)?'به اینترنت وصل نشد. اتصال را بررسی کنید و دوباره بزنید.':'انجام نشد. دوباره امتحان کنید.'};
+ return/email-already/.test(c)?L('با این ایمیل قبلاً حساب ساخته شده. «ورود» را بزنید.'):/invalid-email|missing-email/.test(c)?L('ایمیل را درست وارد کنید.'):/weak-password|missing-password/.test(c)?L('رمز باید حداقل ۶ حرف باشد.'):/wrong-password|user-not-found|invalid-credential|invalid-login/.test(c)?L('ایمیل یا رمز درست نیست.'):/too-many/.test(c)?L('تلاش زیاد بود؛ چند دقیقه دیگر امتحان کنید.'):/permission-denied/.test(c)?L('اجازه‌ی این کار داده نشد.'):/network|unavailable|timeout/.test(c)?L('به اینترنت وصل نشد. اتصال را بررسی کنید و دوباره بزنید.'):L('انجام نشد. دوباره امتحان کنید.')};
 
 /* ---------- ارسال ---------- */
 const body=(t,d)=>{const o={type:t.type,a:t.a,cat:t.cat,date:t.date,desc:t.desc||'',by:String(t.by),at:t.at||0,d:!!d,e:Date.now()};if(t.sms)o.sms=t.sms;return o};
@@ -25,7 +25,7 @@ function push(ops){for(const o of ops){
 function send(id){const b=C.out[id],g=GEN;if(!b||fly.get(id)===b.e)return;fly.set(id,b.e);
  FB.setDoc(at(C.hid,'tx',id),{...b,u:FB.serverTimestamp()}).then(()=>{if(fly.get(id)===b.e)fly.delete(id);if(g!==GEN||!C)return;if(C.out[id]?.e===b.e)delete C.out[id];save();soft()},
   e=>{if(fly.get(id)===b.e)fly.delete(id);if(g!==GEN||!C)return;if(e.code==='permission-denied'||e.code==='invalid-argument'){if(C.out[id]?.e===b.e)delete C.out[id];refused(e)}})}
-function refused(e){if(!C)return;console.error(e);toast('یک تغییر ذخیره نشد؛ اطلاعات دوباره از حساب خانه خوانده شد');C.cur=0;save();listen()}
+function refused(e){if(!C)return;console.error(e);toast(L('یک تغییر ذخیره نشد؛ اطلاعات دوباره از حساب خانه خوانده شد'));C.cur=0;save();listen()}
 
 /* ---------- دریافت ---------- */
 const clean=(id,x)=>(x.type==='in'||x.type==='out')&&+x.a>0&&/^\d{4}-\d\d-\d\d$/.test(x.date)?{id,type:x.type,a:+x.a,cat:String(x.cat||'سایر'),date:x.date,desc:String(x.desc||''),by:String(x.by),at:+x.at||0,...(x.sms?{sms:String(x.sms)}:{})}:null;
@@ -45,7 +45,7 @@ function listen(){stop();const g=GEN,h=C.hid,on=(r,f,o={})=>unsub.push(FB.onSnap
   if(server){live=true;for(const d of s.docs){const u=d.metadata.hasPendingWrites?0:d.data().u?.toMillis?.()||0;if(u>C.cur)C.cur=u}
    const pend=new Set(s.docs.filter(d=>d.metadata.hasPendingWrites).map(d=>d.id));Object.keys(C.out).forEach(id=>pend.has(id)||send(id))}
   save();soft()},{includeMetadataChanges:true});
- on(FB.collection(FS,'homes',h,'people'),s=>{if(s.empty&&s.metadata.fromCache)return;S.members=s.docs.map(d=>({id:d.id,name:String(d.data().name),uid:d.data().uid||''}));if(!S.members.length)S.members=[{id:'0',name:'خانه'}];save();soft();if(!s.metadata.fromCache&&!mine()&&!claimed&&!D.open)claim()},{includeMetadataChanges:true});
+ on(FB.collection(FS,'homes',h,'people'),s=>{if(s.empty&&s.metadata.fromCache)return;S.members=s.docs.map(d=>({id:d.id,name:String(d.data().name),uid:d.data().uid||''}));if(!S.members.length)S.members=[{id:'0',name:L('خانه')}];save();soft();if(!s.metadata.fromCache&&!mine()&&!claimed&&!D.open)claim()},{includeMetadataChanges:true});
  catsOn(h,g);remOn(h,g);
  on(at(h,'meta','budget'),s=>{if(s.exists()){S.budget=+s.data().v||0;save();soft()}});
  on(FB.collection(FS,'homes',h,'members'),s=>{mem=s.docs.map(d=>d.id)})}
@@ -59,13 +59,13 @@ function remSend(id){const v=C.rl?.[id],me=C;if(v===undefined||!FS||!AU.currentU
 function remOn(h,g){let first=true;unsub.push(FB.onSnapshot(FB.collection(FS,'homes',h,'rem'),{includeMetadataChanges:true},s=>{if(g!==GEN||!C)return;if(s.empty&&s.metadata.fromCache)return;const m=new Map(goodRem(s.docs.map(d=>({...d.data(),id:d.id}))).map(r=>[r.id,r])),rl=C.rl||{};
   for(const id in rl)rl[id]?m.set(id,rl[id]):m.delete(id);S.rem=[...m.values()];if(!s.metadata.fromCache){remOff=false;if(first){first=false;Object.keys(rl).forEach(remSend)}}save();soft()},e=>{if(g===GEN)remOff=e.code==='permission-denied'}))}
 let remT0=0;window.remRetry=()=>{if(FS&&AU.currentUser&&Date.now()-remT0>5000){remT0=Date.now();remOn(C.hid,GEN)}};
-function catsHelp(){open(top_('دسته‌ها')+`<div class="sb"><p style="font-weight:600">یک کار یک‌باره مانده است.</p><p>${C.owner?'برای ذخیره‌ی دسته‌ها باید متن تازه‌ی Rules در Firebase گذاشته شود. بعد از آن «دوباره امتحان کن» را بزنید.':'برای تغییر دسته‌ها، سازنده‌ی حساب خانه باید تنظیمات Firebase را به‌روز کند.'}</p><p class="out" id="cH" role="alert"></p></div><div class="sf"><button class="btn" data-act="catsTry">دوباره امتحان کن</button></div>`)}
-A.catsTry=async(d,b)=>{b.disabled=true;await Promise.race([catsOn(C.hid,GEN),new Promise(r=>setTimeout(r,12000))]);if(!C||!D.open)return;if(catsOff){b.disabled=false;$('#cH').textContent='هنوز فعال نشده. اگر همین الان Rules را عوض کرده‌اید، یک دقیقه‌ی دیگر امتحان کنید.'}else A.cats({})};
+function catsHelp(){open(top_(L('دسته‌ها'))+`<div class="sb"><p style="font-weight:600">${L('یک کار یک‌باره مانده است.')}</p><p>${C.owner?L('برای ذخیره‌ی دسته‌ها باید متن تازه‌ی Rules در Firebase گذاشته شود. بعد از آن «دوباره امتحان کن» را بزنید.'):L('برای تغییر دسته‌ها، سازنده‌ی حساب خانه باید تنظیمات Firebase را به‌روز کند.')}</p><p class="out" id="cH" role="alert"></p></div><div class="sf"><button class="btn" data-act="catsTry">${L('دوباره امتحان کن')}</button></div>`)}
+A.catsTry=async(d,b)=>{b.disabled=true;await Promise.race([catsOn(C.hid,GEN),new Promise(r=>setTimeout(r,12000))]);if(!C||!D.open)return;if(catsOff){b.disabled=false;$('#cH').textContent=L('هنوز فعال نشده. اگر همین الان Rules را عوض کرده‌اید، یک دقیقه‌ی دیگر امتحان کنید.')}else A.cats({})};
 function leave(){catsOff=remOff=false;stop();C=null;fly.clear();mem=[];claimed=false;LS.set(CK,null);LS.set(LK,null);lockClear();S=loadLocal();mk=mkey(today());fu='';if(D.open)close()}
-function gone(){leave();gate('home','دسترسی شما به آن خانه قطع شده است.')}
+function gone(){leave();gate('home',L('دسترسی شما به آن خانه قطع شده است.'))}
 
 /* ---------- ورود، ساختن و پیوستن ---------- */
-async function connect(hid,owner,uid){C={hid,uid,owner,cur:0,out:{}};S={tx:[],members:[{id:'0',name:'خانه'}],budget:0,lastBy:'',rem:[]};need=false;save();tab='home';render();listen()}
+async function connect(hid,owner,uid){C={hid,uid,owner,cur:0,out:{}};S={tx:[],members:[{id:'0',name:L('خانه')}],budget:0,lastBy:'',rem:[]};need=false;save();tab='home';render();listen()}
 async function upload(hid,uid,name){const L=LS.get('hesab-khane-moved')?{tx:[],members:[{id:rid(12),name:'من'}],budget:0}:loadLocal(),one=L.members.length===1,w=[];
  L.members.forEach(m=>w.push([['people',String(m.id)],{name:(m.name==='من'&&name||m.name).slice(0,30),uid:one||m.name==='من'?uid:''}]));
  w.push([['meta','budget'],{v:L.budget||0}]);L.tx.forEach(t=>w.push([['tx',String(t.id)],{...body(t),cat:String(t.cat).slice(0,40),desc:String(t.desc||'').slice(0,200),u:FB.serverTimestamp()}]));
@@ -78,61 +78,61 @@ async function home(){const uid=AU.currentUser.uid,h=(await wait(FB.getDoc(FB.do
  await connect(h,own,uid);return true}
 async function make(name){const u=AU.currentUser,uid=u.uid,hid=rid(20),now=Date.now();
  await wait(FB.setDoc(at(hid),{owner:uid,created:now}));await wait(FB.setDoc(at(hid,'members',uid),{email:u.email||'',created:now}));LS.set('hesab-khane-up',hid);await wait(FB.setDoc(FB.doc(FS,'users',uid),{home:hid}));
- await upload(hid,uid,name);await connect(hid,true,uid);toast('حساب خانه ساخته شد')}
+ await upload(hid,uid,name);await connect(hid,true,uid);toast(L('حساب خانه ساخته شد'))}
 async function join(code){const u=AU.currentUser,uid=u.uid,hid=code.slice(0,20);
- try{await wait(FB.setDoc(at(hid,'members',uid),{email:u.email||'',created:Date.now(),code:code.slice(20)}))}catch(e){throw e.code==='permission-denied'?{msg:'این کد دعوت درست نیست یا مهلتش تمام شده. از سازنده‌ی حساب خانه کد تازه بگیرید.'}:e}
- await wait(FB.setDoc(FB.doc(FS,'users',uid),{home:hid}));await connect(hid,false,uid);toast('به حساب خانه پیوستید')}
+ try{await wait(FB.setDoc(at(hid,'members',uid),{email:u.email||'',created:Date.now(),code:code.slice(20)}))}catch(e){throw e.code==='permission-denied'?{msg:L('این کد دعوت درست نیست یا مهلتش تمام شده. از سازنده‌ی حساب خانه کد تازه بگیرید.')}:e}
+ await wait(FB.setDoc(FB.doc(FS,'users',uid),{home:hid}));await connect(hid,false,uid);toast(L('به حساب خانه پیوستید'))}
 
 /* ---------- صفحه‌ی شروع: ورود، ساخت حساب خانه، یا پیوستن با کد دعوت؛ هر کدام یک مرحله ---------- */
 const fld=(i,id,ph,x='')=>`<label class="fld">${ic(i)}<input id="${id}" placeholder="${ph}" aria-label="${ph}" ${x}></label>`;
 let G={scr:'wait',name:'',email:'',code:''};
 const gated=()=>CFG&&(!C||need);
 function gate(scr,msg=''){G.scr=scr;const j=scr==='join',n=j||scr==='signup',mail=AU?.currentUser?.email||'';$('#nav').hidden=true;top0();
- const m=`<p id="gM" class="out" role="alert">${esc(msg)}</p>`,ltr='dir="ltr" style="text-align:right" autocapitalize="none"';
- $('#view').innerHTML=`<header class="hero gate">${LOGO(76)}<h1>حساب خانه</h1><p>درآمد و هزینه‌ی خانه، با هم</p></header><div class="wrap">`+
- (scr==='wait'?`<section class="card gf"><p style="text-align:center">${msg?'':'چند لحظه صبر کنید…'}</p>${msg?m+'<button class="btn" data-act="gRetry">دوباره امتحان کن</button>':''}</section>`
- :scr==='home'?`<form class="card gf" onsubmit="return false"><h2>خانه‌ی شما</h2>${m}${fld('users','gN','نام شما',`maxlength="30" autocomplete="name" value="${esc(G.name)}"`)}<button class="btn" data-act="gMake">ساختن حساب خانه</button><small>فقط یک نفر از خانه این را بزند و بقیه را دعوت کند.</small></form>
-  <form class="card gf" onsubmit="return false"><h2>کد دعوت دارم</h2><textarea id="gC" style="min-height:84px;background:var(--fill)" aria-label="کد دعوت" placeholder="پیام دعوت یا خود کد را این‌جا بچسبانید">${esc(G.code)}</textarea><button class="btn soft" data-act="gJoin">پیوستن به خانه</button></form>
-  <p style="text-align:center"><small><bdi>${esc(mail)}</bdi></small><br><button class="lnk" data-act="logout">خروج از حساب</button></p>`
- :`<form class="card gf" onsubmit="return false"><h2>${j?'پیوستن با کد دعوت':n?'ساخت حساب خانه':'ورود'}</h2>${need?`<p>${waiting()?fd(waiting())+' تغییر روی این گوشی منتظر فرستادن است. ':''}با همان حساب قبلی وارد شوید.</p>`:''}
-  ${j?`<textarea id="gC" style="min-height:84px;background:var(--fill)" aria-label="کد دعوت" placeholder="پیام دعوت یا خود کد را این‌جا بچسبانید">${esc(G.code)}</textarea>`:''}${n?fld('users','gN','نام شما',`maxlength="30" autocomplete="name" value="${esc(G.name)}"`):''}${fld('sms','gE','ایمیل',`type="email" inputmode="email" ${ltr} autocomplete="username" value="${esc(G.email)}"`)}${fld('key','gP',n?'رمز (حداقل ۶ حرف)':'رمز',`type="password" ${ltr} autocomplete="${n?'new-password':'current-password'}"`)}${n?fld('key','gR','تکرار رمز',`type="password" ${ltr} autocomplete="new-password"`):''}
-  ${m}<button class="btn" data-act="gGo">${j?'پیوستن به خانه':n?'ساخت حساب خانه':'ورود'}</button>${n?'<button class="lnk" data-act="gs" data-v="login">حساب دارم؛ ورود</button>':`<button class="lnk" data-act="reset">رمز را فراموش کرده‌ام</button>`}${n?`<small>${j?'':'فقط یک نفر از خانه حساب می‌سازد و بقیه را دعوت می‌کند. '}ایمیل واقعی بدهید؛ اگر رمز را فراموش کنید، لینک تغییر رمز به همان می‌آید. رمز ایمیل‌تان را این‌جا نزنید.</small>`:''}</form>${n||need?'':`<section class="card gf"><p style="font-weight:600">اولین بار است؟</p><button class="btn soft" data-act="gs" data-v="signup">ساخت حساب خانه</button><button class="btn soft" data-act="gs" data-v="join">کد دعوت دارم</button></section>`}`)+'</div>'}
+ const m=`<p id="gM" class="out" role="alert">${esc(msg)}</p>`,ltr='dir="ltr" class="ltr" autocapitalize="none"';
+ $('#view').innerHTML=`<header class="hero gate">${LOGO(76)}<h1>${L('حساب خانه')}</h1><p>${L('درآمد و هزینه‌ی خانه، با هم')}</p></header><div class="wrap">`+
+ (scr==='wait'?`<section class="card gf"><p style="text-align:center">${msg?'':L('چند لحظه صبر کنید…')}</p>${msg?m+`<button class="btn" data-act="gRetry">${L('دوباره امتحان کن')}</button>`:''}</section>`
+ :scr==='home'?`<form class="card gf" onsubmit="return false"><h2>${L('خانه‌ی شما')}</h2>${m}${fld('users','gN',L('نام شما'),`maxlength="30" autocomplete="name" value="${esc(G.name)}"`)}<button class="btn" data-act="gMake">${L('ساختن حساب خانه')}</button><small>${L('فقط یک نفر از خانه این را بزند و بقیه را دعوت کند.')}</small></form>
+  <form class="card gf" onsubmit="return false"><h2>${L('کد دعوت دارم')}</h2><textarea id="gC" style="min-height:84px;background:var(--fill)" aria-label="${L('کد دعوت')}" placeholder="${L('پیام دعوت یا خود کد را این‌جا بچسبانید')}">${esc(G.code)}</textarea><button class="btn soft" data-act="gJoin">${L('پیوستن به خانه')}</button></form>
+  <p style="text-align:center"><small><bdi>${esc(mail)}</bdi></small><br><button class="lnk" data-act="logout">${L('خروج از حساب')}</button></p>`
+ :`<form class="card gf" onsubmit="return false"><h2>${j?L('پیوستن با کد دعوت'):n?L('ساخت حساب خانه'):L('ورود')}</h2>${need?`<p>${waiting()?L('{0} تغییر روی این گوشی منتظر فرستادن است.',fd(waiting()))+' ':''}${L('با همان حساب قبلی وارد شوید.')}</p>`:''}
+  ${j?`<textarea id="gC" style="min-height:84px;background:var(--fill)" aria-label="${L('کد دعوت')}" placeholder="${L('پیام دعوت یا خود کد را این‌جا بچسبانید')}">${esc(G.code)}</textarea>`:''}${n?fld('users','gN',L('نام شما'),`maxlength="30" autocomplete="name" value="${esc(G.name)}"`):''}${fld('sms','gE',L('ایمیل'),`type="email" inputmode="email" ${ltr} autocomplete="username" value="${esc(G.email)}"`)}${fld('key','gP',n?L('رمز (حداقل ۶ حرف)'):L('رمز'),`type="password" ${ltr} autocomplete="${n?'new-password':'current-password'}"`)}${n?fld('key','gR',L('تکرار رمز'),`type="password" ${ltr} autocomplete="new-password"`):''}
+  ${m}<button class="btn" data-act="gGo">${j?L('پیوستن به خانه'):n?L('ساخت حساب خانه'):L('ورود')}</button>${n?`<button class="lnk" data-act="gs" data-v="login">${L('حساب دارم؛ ورود')}</button>`:`<button class="lnk" data-act="reset">${L('رمز را فراموش کرده‌ام')}</button>`}${n?`<small>${j?'':L('فقط یک نفر از خانه حساب می‌سازد و بقیه را دعوت می‌کند.')} ${L('ایمیل واقعی بدهید؛ اگر رمز را فراموش کنید، لینک تغییر رمز به همان می‌آید. رمز ایمیل‌تان را این‌جا نزنید.')}</small>`:''}</form>${n||need?'':`<section class="card gf"><p style="font-weight:600">${L('اولین بار است؟')}</p><button class="btn soft" data-act="gs" data-v="signup">${L('ساخت حساب خانه')}</button><button class="btn soft" data-act="gs" data-v="join">${L('کد دعوت دارم')}</button></section>`}`)+`<div class="card">${langSeg()}</div></div>`}
 const keep=()=>{for(const[k,i]of[['code','gC'],['name','gN'],['email','gE']])if($('#'+i))G[k]=$('#'+i).value.trim()};
 const err=e=>{const m=$('#gM');m.className='out';m.textContent=e.msg||ERR(e);m.scrollIntoView({block:'nearest'})};
-const codeOf=()=>{const c=(G.code.match(/[A-Za-z0-9]+/g)||[]).find(x=>x.length===44);if(!c)throw{msg:'کد دعوت کامل نیست.'};return c};
+const codeOf=()=>{const c=(G.code.match(/[A-Za-z0-9]+/g)||[]).find(x=>x.length===44);if(!c)throw{msg:L('کد دعوت کامل نیست.')};return c};
 let busy=false;
-async function run(b,f){if(busy)return;busy=true;keep();document.activeElement?.blur();$('#gM').textContent='';const old=b.textContent;b.disabled=true;b.textContent='چند لحظه صبر کنید…';try{await f()}catch(e){if(gated()&&$('#gM'))err(e);else toast(e.msg||ERR(e))}finally{busy=false;b.disabled=false;b.textContent=old}}
+async function run(b,f){if(busy)return;busy=true;keep();document.activeElement?.blur();$('#gM').textContent='';const old=b.textContent;b.disabled=true;b.textContent=L('چند لحظه صبر کنید…');try{await f()}catch(e){if(gated()&&$('#gM'))err(e);else toast(e.msg||ERR(e))}finally{busy=false;b.disabled=false;b.textContent=old}}
 async function begin(){gate('wait');try{await wait(fb());if(!AU.currentUser)return gate('login');if(!await home())gate('home')}catch(e){gate('wait',ERR(e))}}
 function claim(){claimed=true;const free=S.members.filter(m=>!m.uid&&m.id!=='0'),same=free.find(m=>m.name===G.name);
  if(same)return A.claim({id:same.id});if(!free.length&&G.name)return addMe(G.name);
- open(top_('شما کدام عضو هستید؟')+`<div class="sb"><p>تراکنش‌هایی که ثبت می‌کنید به این نام می‌آید.</p>${free.length?`<section class="card">${free.map(m=>`<button class="set" data-act="claim" data-id="${esc(m.id)}"><span class="av">${esc([...m.name][0])}</span><span>${esc(m.name)}</span>${ic('left')}</button>`).join('')}</section><span class="lb" style="margin:0">یا نام تازه</span>`:''}${fld('users','cN','نام شما',`maxlength="30" autocomplete="off" value="${esc(G.name||'')}"`)}</div><div class="sf"><button class="btn" data-act="claimN">ثبت نام من</button></div>`)}
+ open(top_(L('شما کدام عضو هستید؟'))+`<div class="sb"><p>${L('تراکنش‌هایی که ثبت می‌کنید به این نام می‌آید.')}</p>${free.length?`<section class="card">${free.map(m=>`<button class="set" data-act="claim" data-id="${esc(m.id)}"><span class="av">${esc([...m.name][0])}</span><span>${esc(m.name)}</span>${ic('left')}</button>`).join('')}</section><span class="lb" style="margin:0">${L('یا نام تازه')}</span>`:''}${fld('users','cN',L('نام شما'),`maxlength="30" autocomplete="off" value="${esc(G.name||'')}"`)}</div><div class="sf"><button class="btn" data-act="claimN">${L('ثبت نام من')}</button></div>`)}
 
-const addMe=n=>change('نام شما ثبت شد',()=>{S.members=S.members.filter(m=>m.id!=='0');S.members.push({id:rid(12),name:n.slice(0,30),uid:C.uid})},1);
+const addMe=n=>change(L('نام شما ثبت شد'),()=>{S.members=S.members.filter(m=>m.id!=='0');S.members.push({id:rid(12),name:n.slice(0,30),uid:C.uid})},1);
 Object.assign(A,{
  share0(){status()},
  gs(d){keep();gate(d.v)},
  gRetry(){begin()},
- async reset(d,b){keep();run(b,async()=>{await wait(fb());await wait(FB.sendPasswordResetEmail(AU,G.email));const m=$('#gM');m.className='in';m.textContent='اگر با این ایمیل حساب داشته باشید، لینک تغییر رمز فرستاده شد. پوشه‌ی Spam را هم ببینید.'})},
- gGo(d,b){b=b||$('[data-act=gGo]');run(b,async()=>{const j=G.scr==='join',n=j||G.scr==='signup',p=$('#gP').value,code=j&&codeOf();if(n&&!G.name){$('#gN').focus();throw{msg:'نام خودتان را بنویسید.'}}if(n&&p!==$('#gR').value)throw{msg:'رمز و تکرار آن یکی نیستند.'};
+ async reset(d,b){keep();run(b,async()=>{await wait(fb());await wait(FB.sendPasswordResetEmail(AU,G.email));const m=$('#gM');m.className='in';m.textContent=L('اگر با این ایمیل حساب داشته باشید، لینک تغییر رمز فرستاده شد. پوشه‌ی Spam را هم ببینید.')})},
+ gGo(d,b){b=b||$('[data-act=gGo]');run(b,async()=>{const j=G.scr==='join',n=j||G.scr==='signup',p=$('#gP').value,code=j&&codeOf();if(n&&!G.name){$('#gN').focus();throw{msg:L('نام خودتان را بنویسید.')}}if(n&&p!==$('#gR').value)throw{msg:L('رمز و تکرار آن یکی نیستند.')};
    await wait(fb());const u=(await wait((n?FB.createUserWithEmailAndPassword:FB.signInWithEmailAndPassword)(AU,G.email,p))).user;
-   if(C&&C.uid!==u.uid){if(waiting()){await FB.signOut(AU);throw{msg:'این گوشی تغییر فرستاده‌نشده از حساب دیگری دارد. اول با همان حساب وارد شوید.'}}leave();need=false}
+   if(C&&C.uid!==u.uid){if(waiting()){await FB.signOut(AU);throw{msg:L('این گوشی تغییر فرستاده‌نشده از حساب دیگری دارد. اول با همان حساب وارد شوید.')}}leave();need=false}
    if(n){try{await(j?join(code):make(G.name))}catch(e){gate('home',e.msg||ERR(e))}return}
    try{if(!await home()){if(C){leave();need=false}gate('home')}}catch(e){gate('wait',ERR(e))}})},
- gMake(d,b){run(b,async()=>{if(!G.name){$('#gN').focus();throw{msg:'نام خودتان را بنویسید.'}}if(!await home())await make(G.name)})},
- gJoin(d,b){run(b,async()=>{if(!G.name){$('#gN').focus();throw{msg:'اول نام خودتان را بنویسید.'}}const c=codeOf();if(!await home())await join(c)})},
- claim(d){const m=S.members.find(x=>x.id===d.id);if(D.open)close();change('نام شما ثبت شد',()=>{m&&(S.members.find(x=>x.id===d.id).uid=C.uid)},1)},
+ gMake(d,b){run(b,async()=>{if(!G.name){$('#gN').focus();throw{msg:L('نام خودتان را بنویسید.')}}if(!await home())await make(G.name)})},
+ gJoin(d,b){run(b,async()=>{if(!G.name){$('#gN').focus();throw{msg:L('اول نام خودتان را بنویسید.')}}const c=codeOf();if(!await home())await join(c)})},
+ claim(d){const m=S.members.find(x=>x.id===d.id);if(D.open)close();change(L('نام شما ثبت شد'),()=>{m&&(S.members.find(x=>x.id===d.id).uid=C.uid)},1)},
  claimN(){const n=$('#cN').value.trim();if(!n)return $('#cN').focus();close();addMe(n)},
  async invite(d,b){b.disabled=true;try{await wait(fb());const code=rid(24);await wait(FB.setDoc(at(C.hid,'invites',code),{expires:FB.Timestamp.fromMillis(Date.now()+7*864e5)}));
-   open(top_('دعوت عضو','share0')+`<div class="sb"><p>این پیام را برای عضو خانه بفرستید. کد تا ۷ روز کار می‌کند؛ آن را به غیر از اعضای خانه ندهید.</p><textarea id="bk" readonly style="min-height:250px"></textarea></div><div class="sf">${navigator.share?`<button class="btn" data-act="share">${ic('share')}ارسال</button>`:''}<button class="btn soft" data-act="copyI">کپی</button></div>`);
-   $('#bk').value=`دعوت به «حساب خانه»\n\n۱. این آدرس را در سافاری (آیفون) یا کروم (اندروید) باز کنید و به صفحه‌ی اصلی گوشی اضافه کنید:\n${APP_URL}\n\n۲. برنامه را از صفحه‌ی اصلی باز کنید و «کد دعوت دارم» را بزنید.\n\n۳. کل این پیام را بچسبانید، نام و ایمیل و یک رمز تازه بنویسید و «پیوستن به خانه» را بزنید.\n\nکد دعوت:\n${C.hid+code}`}
+   open(top_(L('دعوت عضو'),'share0')+`<div class="sb"><p>${L('این پیام را برای عضو خانه بفرستید. کد تا ۷ روز کار می‌کند؛ آن را به غیر از اعضای خانه ندهید.')}</p><textarea id="bk" readonly style="min-height:250px"></textarea></div><div class="sf">${navigator.share?`<button class="btn" data-act="share">${ic('share')}${L('ارسال')}</button>`:''}<button class="btn soft" data-act="copyI">${L('کپی')}</button></div>`);
+   $('#bk').value=L('دعوت به «حساب خانه»\n\n۱. این آدرس را در سافاری (آیفون) یا کروم (اندروید) باز کنید و به صفحه‌ی اصلی گوشی اضافه کنید:\n{0}\n\n۲. برنامه را از صفحه‌ی اصلی باز کنید و «کد دعوت دارم» را بزنید.\n\n۳. کل این پیام را بچسبانید، نام و ایمیل و یک رمز تازه بنویسید و «پیوستن به خانه» را بزنید.\n\nکد دعوت:\n{1}',APP_URL,C.hid+code)}
   catch(e){b.disabled=false;toast(ERR(e));$('#stM')&&($('#stM').textContent=ERR(e))}},
- async copyI(){try{await navigator.clipboard.writeText($('#bk').value);close();toast('پیام دعوت کپی شد')}catch(e){$('#bk').select()}},
- async kick(){const id=$('#mn').dataset.id,p=S.members.find(m=>m.id===id);if(!p?.uid)return;if(!A.kick.sure){A.kick.sure=1;$('#kick').textContent='مطمئنید؟ دوباره بزنید';setTimeout(()=>A.kick.sure=0,5000);return}A.kick.sure=0;
-  try{await wait(fb());const inv=await wait(FB.getDocs(FB.collection(FS,'homes',C.hid,'invites')));await wait(Promise.all(inv.docs.map(x=>FB.deleteDoc(x.ref))));await wait(FB.deleteDoc(at(C.hid,'members',p.uid)));await wait(FB.setDoc(at(C.hid,'people',id),{name:p.name,uid:''}));close();toast('دسترسی این عضو قطع شد')}catch(e){$('#mE').textContent=ERR(e)}},
- async logout(d,b){if(waiting()&&!b.dataset.sure){b.dataset.sure=1;$('#stM').textContent=`${fd(waiting())} تغییر هنوز فرستاده نشده و با خروج از بین می‌رود. برای خروج دوباره بزنید.`;return}
+ async copyI(){try{await navigator.clipboard.writeText($('#bk').value);close();toast(L('پیام دعوت کپی شد'))}catch(e){$('#bk').select()}},
+ async kick(){const id=$('#mn').dataset.id,p=S.members.find(m=>m.id===id);if(!p?.uid)return;if(!A.kick.sure){A.kick.sure=1;$('#kick').textContent=L('مطمئنید؟ دوباره بزنید');setTimeout(()=>A.kick.sure=0,5000);return}A.kick.sure=0;
+  try{await wait(fb());const inv=await wait(FB.getDocs(FB.collection(FS,'homes',C.hid,'invites')));await wait(Promise.all(inv.docs.map(x=>FB.deleteDoc(x.ref))));await wait(FB.deleteDoc(at(C.hid,'members',p.uid)));await wait(FB.setDoc(at(C.hid,'people',id),{name:p.name,uid:''}));close();toast(L('دسترسی این عضو قطع شد'))}catch(e){$('#mE').textContent=ERR(e)}},
+ async logout(d,b){if(waiting()&&!b.dataset.sure){b.dataset.sure=1;$('#stM').textContent=L('{0} تغییر هنوز فرستاده نشده و با خروج از بین می‌رود. برای خروج دوباره بزنید.',fd(waiting()));return}
   try{await wait(fb());stop();await FB.signOut(AU)}catch(e){toast(ERR(e));if(C)listen();return}leave();G={scr:'login',name:'',email:'',code:''};gate('login')}});
-function status(){const w=waiting();open(top_('حساب مشترک خانه')+`<div class="sb"><p class="${live&&!w?'in':''}" style="font-weight:600">${live&&!w?'وصل و هماهنگ است.':w?fd(w)+' تغییر در انتظار اینترنت است.':'در حال وصل شدن…'}</p>
- ${C.owner?`<button class="btn" data-act="invite">${ic('user')}دعوت عضو</button>`:'<small>برای دعوت عضو تازه، از سازنده‌ی حساب خانه بخواهید.</small>'}<p id="stM" class="out" role="alert"></p><button class="btn soft" data-act="logout">خروج از حساب</button></div>`)}
+function status(){const w=waiting();open(top_(L('حساب مشترک خانه'))+`<div class="sb"><p class="${live&&!w?'in':''}" style="font-weight:600">${live&&!w?L('وصل و هماهنگ است.'):w?L('{0} تغییر در انتظار اینترنت است.',fd(w)):L('در حال وصل شدن…')}</p>
+ ${C.owner?`<button class="btn" data-act="invite">${ic('user')}${L('دعوت عضو')}</button>`:`<small>${L('برای دعوت عضو تازه، از سازنده‌ی حساب خانه بخواهید.')}</small>`}<p id="stM" class="out" role="alert"></p><button class="btn soft" data-act="logout">${L('خروج از حساب')}</button></div>`)}
 
 if(CFG){if(C){render();fb().then(()=>{if(!C)return;if(AU.currentUser?.uid===C.uid)return listen();need=true;lockClear();if(D.open)close();gate('login')}).catch(e=>console.error(e))}else begin();
  addEventListener('online',()=>{if(!C&&G.scr==='wait')begin();else if(C&&!live&&!need)fb().then(()=>AU.currentUser?.uid===C?.uid&&listen()).catch(()=>{})});addEventListener('offline',soft)}

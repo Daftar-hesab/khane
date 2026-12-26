@@ -133,16 +133,44 @@ function cal(){const n=mlen(P.y,P.m),off=wday(j2g(P.y,P.m,1)),t=today();
 const ask=(title,html,btn,act,extra='')=>open(top_(title)+`<div class="sb">${html}</div><div class="sf">${extra}<button class="btn" data-act="${act}">${btn}</button></div>`);
 
 /* ---------- پیامک بانک ---------- */
-function parseSms(raw){const txt=digits(raw).replace(/[٬،]/g,','),out=[],re=/(1[34]\d\d)[\/.\-](\d{1,2})[\/.\-](\d{1,2})/g;let m,from=0;
- while(m=re.exec(txt)){const b=txt.slice(from,m.index),jm=+m[2],jd=+m[3];from=re.lastIndex;if(jm<1||jm>12||jd<1||jd>31)continue;
-  const type=/برداشت|پرید|کسر|خرید|انتقال از/.test(b)?'out':/واریز|نشست|افزایش|انتقال به حساب شما/.test(b)?'in':null;if(!type)continue;
-  const lines=b.split('\n').filter(l=>!/موجودی|مانده|رند شد/.test(l)).join('\n'),am=/(\d[\d,]{2,})\s*ریال/.exec(lines)||/مبلغ:?\s*(\d[\d,]{2,})/.exec(lines);if(!am)continue;
-  const rial=+am[1].replace(/,/g,'');if(!rial)continue;
-  const tm=[...b.matchAll(/(\d{1,2}):(\d{2})/g)].pop(),time=tm?pad(tm[1])+':'+tm[2]:'',bank=b.trim().split('\n')[0].trim().slice(0,20),title=(b.match(/(برداشت|واریز|خرید)[^\n]*/)||[''])[0].trim().slice(0,40);
-  const date=j2g(+m[1],jm,jd),key=date+'|'+time+'|'+rial+'|'+type;
-  out.push({type,a:Math.round(rial/10),date,time,key,cat:'سایر',desc:[title,bank,time&&fd(time)].filter((x,i,l)=>x&&l.indexOf(x)===i).join('، '),dup:S.tx.some(t=>t.sms===key)||out.some(t=>t.key===key)})}
+/* ---------- پیامک بانک: به قالب بانک خاصی وابسته نیست ----------
+   هر خط یکی از این‌هاست: مبلغ (A)، مانده (B)، تاریخ (D)، ساعت (T)، رمز (O) یا متن. تراکنش = یک مبلغ که قبل از مبلغ بعدی مانده یا تاریخ دارد؛ پیامک رمز کنار می‌رود. */
+const NUM='(\\d{1,3}(?:,\\d{3})+|\\d{4,12})',RX={
+ otp:/رمز\D{0,25}\d{4,}|رمز\s*(پویا|دوم|یک ?بار)|کد\s*(تا[یئ]ید|فعال|ورود)/,bal:/(مانده|موجودی)\D*\d/,skip:/ر[ُ]?ند شد|کارمزد|سقف|حداقل|حداکثر/,
+ out:/برداشت|پرید|کسر|خرید|پرداخت|بدهکار|انتقال از/,in:/واریز|نشست|افزایش|بستانکار|دریافت|انتقال به حساب شما/,
+ pre:new RegExp('(^|[^\\d,.])([+\\-−])\\s*'+NUM+'(?![\\d,])'),post:new RegExp('(^|[^\\d,.])'+NUM+'\\s*([+\\-−])(?!\\s*\\d)'),
+ unit:new RegExp('(^|[^\\d,.])'+NUM+'\\s*(ریال|تومان)'),key:/(برداشت|واریز|خرید|انتقال|پرداخت|مبلغ|کسر|پایا|ساتنا|حقوق|سود|قبض|قسط)\D{0,30}?(\d{1,3}(?:,\d{3})+)/};
+function smsDate(l){const now=g2j(today()),ok=(y,m,d)=>{if(m>12&&d<=12)[m,d]=[d,m];return m>=1&&m<=12&&d>=1&&d<=31?j2g(y,m,d):null},md=(m,d)=>{const g=ok(now[0],m,d);return g&&g>today()?ok(now[0]-1,m,d):g};let x;
+ if(x=/(1[34]\d\d)[\/.\-](\d{1,2})[\/.\-](\d{1,2})/.exec(l))return[ok(+x[1],+x[2],+x[3]),x];
+ if(x=/(?:^|[^\d,\/.])(0\d|9\d)[\/.\-](\d{1,2})[\/.\-](\d{1,2})(?!\d)/.exec(l))return[ok((x[1][0]==='9'?1300:1400)+ +x[1],+x[2],+x[3]),x];
+ if(x=/(?:^|[^\d,])(0\d)(\d\d)(\d\d)\s*[-_ ]\s*\d\d:?\d\d(?!\d)/.exec(l))return[ok(1400+ +x[1],+x[2],+x[3]),x];
+ if(x=/(?:^|[^\d,\/.])(\d{1,2})[\/.](\d{1,2})(?=[\s_\-]+\d{1,2}:\d\d)/.exec(l))return[md(+x[1],+x[2]),x];
+ if(x=/(?:^|[^\d,])(\d\d)(\d\d)(?=\s*[-_ ]\s*\d{1,2}:\d\d)/.exec(l))return[md(+x[1],+x[2]),x];return[null]}
+function smsLine(t){const r={t},d=smsDate(t),tm=/(?:^|\D)([01]?\d|2[0-3]):([0-5]\d)(?!\d*,)/.exec(t);
+ if(RX.otp.test(t))return{...r,O:1};
+ if(d[0])r.D=d[0];if(tm)r.T=pad(tm[1])+':'+tm[2];if(RX.bal.test(t))return{...r,B:1};if(RX.skip.test(t))return r;
+ const s=(d[0]?t.replace(d[1][0],' '):t).replace(/\d{1,2}:\d\d(:\d\d)?/g,' ');let x,a,sign='',toman=/تومان/.test(s);
+ const bare=v=>/,/.test(v)||/^[\s:+\-−\d]*$/.test(s)||/ریال|تومان/.test(s);
+ if((x=RX.pre.exec(s))&&bare(x[3])){a=x[3];sign=x[2]}else if((x=RX.post.exec(s))&&bare(x[2])){a=x[2];sign=x[3]}else if(x=RX.unit.exec(s))a=x[2];else if(x=RX.key.exec(s))a=x[2];
+ if(a&&+a.replace(/,/g,'')){r.A=+a.replace(/,/g,'')*(toman?10:1);r.sign=sign}return r}
+// دسته فقط وقتی حدس زده می‌شود که خود پیامک گفته باشد
+const guess=(t,s)=>t==='in'?/حقوق/.test(s)?'حقوق':/یارانه/.test(s)?'یارانه':'سایر':/قسط|اقساط|تسهیلات|وام/.test(s)?'اقساط و وام':/قبض|قبوض/.test(s)?'قبوض':'سایر';
+function parseSms(raw){const txt=digits(raw).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\u00a0]/g,' ').replace(/(\d)[٬،](?=\d{3})/g,'$1,').replace(/([^\n])((?:مانده|موجودی)\D{0,20}\d)/g,'$1\n$2'),out=[];
+ for(const part of txt.split(/^\s*[-—=_*]{3,}\s*$/m)){const L=part.split('\n').map(x=>x.trim()).filter(Boolean).map(smsLine),end=l=>l.D||l.B||l.T||l.O;
+  // چند مبلغ پشت سر هم بدون مانده و تاریخ، یک پیامک است؛ مبلغ علامت‌دار مهم‌تر است
+  const g=[];L.forEach((l,i)=>{if(!l.A)return;const p=g[g.length-1];if(p!=null&&!end(L[p])&&!L.slice(p+1,i).some(end)){if(l.sign&&!L[p].sign)g[g.length-1]=i}else g.push(i)});
+  if(!g.length)continue;const first=!L.slice(g[g.length-1]).some(l=>l.D)&&L.slice(0,g[0]).some(l=>l.D); // تاریخ اول پیامک می‌آید
+  let from=0;g.forEach((i,n)=>{const nx=g[n+1]??L.length,m=L[i];let h=i;while(h>from&&(!end(L[h-1])||(first&&!L[h-1].B)||(L[h-1].O)))h--;
+   let e=i,seen=!!(m.D||m.B);for(let k=i+1;k<nx;k++){const l=L[k];if(l.O&&seen)break;if(first&&l.D)break;if(end(l)){e=k;if(l.D||l.B)seen=true;if(l.O)break}}
+   const head=L.slice(h,i),tail=L.slice(i,e+1),all=[...head,...tail];from=e+1;if(all.some(l=>l.O)||!all.some(l=>l.D||l.B))return;
+   const own=m.t,ctx=[...head.map(l=>l.t),...tail.filter(l=>!l.B).map(l=>l.t)].join('\n'),dir=s=>{const o=s.search(RX.out),y=s.search(RX.in);return o<0&&y<0?null:y<0||(o>=0&&o<y)?'out':'in'};
+   const type=m.sign?(m.sign==='+'?'in':'out'):dir(own)||dir(ctx),date=(all.find(l=>l.D)||{}).D||today(),time=(tail.find(l=>l.T)||head.find(l=>l.T)||{}).T||'';
+   const lab=(/^([^\d:+\-−]{2,30}?)\s*:\s*[+\-−\d]/.exec(own)||[])[1],title=(lab&&!/^(مبلغ|حساب|کارت)/.test(lab)?lab:((head.map(l=>l.t).join('\n')+'\n'+own).match(/(برداشت|واریز|خرید|انتقال|پرداخت)[^\d\n:+\-]*/)||[type==='in'?'واریز':type?'برداشت':''])[0]).trim().replace(/\s*(مبلغ|از|به)$/,'').slice(0,40);
+   const bank=(/بانک\s+[^\s\d:]+(?: ایران| مهر ایران)?/.exec(ctx)||[(head.find(l=>!/[\d@#]/.test(l.t)&&l.t.length<=20&&!RX.out.test(l.t)&&!RX.in.test(l.t)&&!/عزیز|گرامی|حساب|انتقال/.test(l.t))||{t:''}).t])[0];
+   const key=date+'|'+time+'|'+m.A+'|'+(type||'?');
+   out.push({type:type||'out',ask:!type,a:Math.round(m.A/10),date,time,key,cat:guess(type,ctx),desc:[title,bank,time&&fd(time)].filter((x,i,l)=>x&&l.indexOf(x)===i).join('، '),dup:S.tx.some(t=>t.sms===key)||out.some(t=>t.key===key)})})}
  return out}
-function smsList(){const n=SMS.filter(s=>!s.dup).length;$('#smsL').innerHTML=SMS.map((s,i)=>`<div class="sms${s.dup?' dup':''}"><header><b class="${s.type}">${sg(s.type==='in'?'+':'−',s.a)} <small>تومان</small></b><small>${dname(s.date)}${s.time?'، '+fd(s.time):''}</small></header>${s.dup?'<small>قبلاً ثبت شده</small>':`<div class="chips">${CATS[s.type].map(c=>`<button class="chip${s.cat===c[0]?' on':''}" data-act="scat" data-i="${i}" data-v="${c[0]}">${ic(c[1])}${c[0]}</button>`).join('')}</div>`}</div>`).join('')||($('#smsT').value.trim()?empty('sms','برداشت یا واریزی در این متن پیدا نشد.'):'');
+function smsList(){const n=SMS.filter(s=>!s.dup&&!s.off).length;$('#smsL').innerHTML=SMS.map((s,i)=>`<div class="sms${s.dup||s.off?' dup':''}"><header><b class="${s.type}">${sg(s.type==='in'?'+':'−',s.a)} <small>تومان</small></b><small>${dname(s.date)}${s.time?'، '+fd(s.time):''}</small></header>${s.dup?'<small>قبلاً ثبت شده</small>':`<div class="chips">${[['out','هزینه'],['in','درآمد']].map(([v,l])=>`<button class="chip${!s.off&&s.type===v?' on':''}" data-act="stype" data-i="${i}" data-v="${v}">${l}</button>`).join('')}<button class="chip${s.off?' on':''}" data-act="stype" data-i="${i}" data-v="">ثبت نشود</button></div>${s.ask&&!s.off?'<small class="out">نوعش در پیامک معلوم نبود؛ خودتان انتخاب کنید.</small>':''}${s.off?'':`<div class="chips">${CATS[s.type].map(c=>`<button class="chip${s.cat===c[0]?' on':''}" data-act="scat" data-i="${i}" data-v="${c[0]}">${ic(c[1])}${c[0]}</button>`).join('')}</div>`}`}</div>`).join('')||($('#smsT').value.trim()?empty('sms','برداشت یا واریزی در این متن پیدا نشد.'):'');
  const b=$('#smsOk');b.hidden=!n;b.textContent=`ثبت ${fd(n)} تراکنش`}
 
 /* ---------- رویدادها ---------- */
@@ -179,7 +207,8 @@ const A={
  sms(){open(top_('ثبت از پیامک بانک')+`<div class="sb"><textarea id="smsT" style="min-height:120px" placeholder="متن یک یا چند پیامک بانک را این‌جا بچسبانید"></textarea>${navigator.clipboard?.readText?`<button class="btn soft" data-act="paste">${ic('copy')}چسباندن پیامک کپی‌شده</button>`:''}<div id="smsL" style="display:grid;gap:10px"></div></div><div class="sf"><button class="btn" id="smsOk" data-act="smsS" hidden></button></div>`,1)},
  async paste(){try{const t=await navigator.clipboard.readText();$('#smsT').value=t;SMS=parseSms(t);smsList()}catch(e){$('#smsT')?.focus()}},
  scat(d,el){SMS[d.i].cat=d.v;el.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===el))},
- smsS(){const add=SMS.filter(s=>!s.dup);if(!add.length)return;const by=defBy();close();mk=mkey(add[0].date);const now=Date.now();
+ stype(d){const s=SMS[d.i];s.off=!d.v;if(d.v){s.ask=false;if(s.type!==d.v){s.type=d.v;s.cat='سایر'}}smsList()},
+ smsS(){const add=SMS.filter(s=>!s.dup&&!s.off);if(!add.length)return;const by=defBy();close();mk=mkey(add[0].date);const now=Date.now();
   change(fd(add.length)+' تراکنش از پیامک ثبت شد',()=>add.forEach((s,i)=>S.tx.push({id:newId(),at:now+i,type:s.type,a:s.a,cat:s.cat,date:s.date,desc:s.desc,by,sms:s.key})))}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)A[b.dataset.act](b.dataset,b)});
 document.addEventListener('input',e=>{const t=e.target;

@@ -3,7 +3,7 @@
    هر بار گذاشتن یا برداشتن یک سند جدا در plan است تا ثبت همزمان دو عضو به هم نخورد:
    {k:'s', u واحد، a مقدار (منفی = برداشتن)، r معادل تومان در همان روز، b=1 از موجودی کم یا به آن اضافه شده، t توضیح، date، by}
    قلک مشترک در S.plan است و همه‌ی اعضا می‌بینند. قلک شخصی در S.own است (o=1) و در Firebase زیر users همان کاربر می‌ماند، نه زیر خانه.
-   دو قلک هیچ‌جا با هم جمع نمی‌شوند. موجودی کل = پول نقد + ارزش قلک مشترک با آخرین قیمت، تا برای همه‌ی اعضا یک عدد باشد. پیش از app.js بار می‌شود و فقط تابع دارد. */
+   دو قلک هیچ‌جا با هم جمع نمی‌شوند. موجودی کل = پول نقد + ارزش قلک مشترک ± بدهی و طلب اعضا با آخرین قیمت، تا برای همه‌ی اعضا یک عدد باشد. پیش از app.js بار می‌شود و فقط تابع دارد. */
 // واحد: نام، نام مقدار، آیکن، رنگ، تعداد رقم اعشار، نام قیمت در tgju
 const UNITS={irt:['پول (تومان)','تومان','coins','#0f8a5f',0,''],usd:['دلار','دلار','salary','#3576c4',2,'price_dollar_rl'],eur:['یورو','یورو','salary','#c2417c',2,'price_eur'],g18:['طلای 18 عیار','گرم','gift','#b58500',3,'geram18'],emami:['سکه امامی','عدد','coins','#7a52c7',0,'sekee'],bahar:['سکه بهار آزادی','عدد','coins','#7a52c7',0,'sekeb'],nim:['نیم‌سکه','عدد','coins','#7a52c7',0,'nim'],rob:['ربع‌سکه','عدد','coins','#7a52c7',0,'rob']};
 const goodSave=x=>x&&x.k==='s'&&/^[\w-]{1,40}$/.test(x.id)&&Object.keys(UNITS).includes(x.u)&&Number.isFinite(+x.a)&&+x.a&&Math.abs(+x.a)<1e12&&/^\d{4}-\d\d-\d\d$/.test(x.date)?{id:String(x.id),k:'s',u:x.u,a:+x.a,r:Math.min(Math.max(Math.round(+x.r)||0,0),1e13),b:x.b?1:0,date:x.date,t:String(x.t||'').slice(0,40),by:String(x.by||'')}:null;
@@ -19,6 +19,12 @@ const qf=(u,n)=>(+n).toLocaleString('en-US',{maximumFractionDigits:UNITS[u][4]})
 const RK='hesab-khane-rates';
 let rateBusy=false,rateErr=false;
 const rates=()=>lsJ(RK)||{at:0,v:{},m:{}};
+/* قیمت‌ها بین همه‌ی دستگاه‌ها و اعضای خانه یکی است تا موجودی همه‌جا یک عدد باشد؛ گرفتن از سایت باز هم فقط با دکمه است.
+   t زمان آخرین تغییر است و همیشه از قبلی بزرگ‌تر می‌شود تا ساعت جلو یا عقب یک گوشی مشکلی نسازد */
+const goodRates=x=>{const N=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>/^[\w-]{1,9}$/.test(k)&&Number.isFinite(v)&&v>0&&v<1e13)),U=o=>Object.fromEntries(Object.entries(N(o)).filter(([u])=>u in UNITS)),h={};if(!x||typeof x!=='object'||!Number.isFinite(x.at))return null;for(const u in UNITS){const y=x.h?.[u];if(y&&Number.isFinite(y.m))h[u]={m:y.m,k:N(y.k)}}return{at:x.at,t:Number.isFinite(x.t)?x.t:x.at,v:U(x.v),m:U(x.m),h}};
+const ratesPut=o=>{const p=rates();lsJ(RK,{...o,t:Math.max(Date.now(),(p.t||p.at||0)+1)});window.ratesSend?.()};
+// از سرور آمد: تازه‌تر را نگه می‌دارد. true یعنی قیمت این دستگاه تازه‌تر است و باید فرستاده شود
+function ratesIn(x){const r=goodRates(x),p=rates(),pt=p.t||p.at||0;if(!r||r.t<pt)return pt>0;if(r.t>pt){lsJ(RK,{...r,h:{...p.h,...r.h}});rateErr=false;if($('#pgT'))pigDraw()}return false}
 // tgju قیمت‌ها را به ریال می‌دهد. این نشانی همان است که سایت‌ها برای ابزارک قیمت به کار می‌برند و خواندن از مرورگر را اجازه می‌دهد
 async function rateFetch(){const ac=new AbortController,t=setTimeout(()=>ac.abort(),12000);try{const r=await fetch('https://api.tgju.org/v1/widget/tmp?keys=137203,137205,137121,137138,137137,137139,137140',{signal:ac.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw 0;
  const v={},l=(await r.json()).response.indicators;for(const u in UNITS){const x=l.find(i=>i.name===UNITS[u][5]),n=x?Math.round(+String(x.p).replace(/,/g,'')/10):0;if(n>0)v[u]=n}return v}finally{clearTimeout(t)}}
@@ -27,12 +33,12 @@ const rate=u=>u==='irt'?1:rates().m?.[u]||rates().v?.[u]||0;
 const worth=(u,o)=>held(u,0,o)*rate(u),piggy=o=>Object.keys(UNITS).reduce((s,u)=>s+worth(u,o),0),noRate=o=>Object.keys(UNITS).filter(u=>held(u,0,o)&&!rate(u));
 const ago=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?L('همین الان'):m<60?L('{0} دقیقه پیش',fd(m)):m<1440?L('{0} ساعت پیش',fd(Math.floor(m/60))):L('{0} روز پیش',fd(Math.floor(m/1440)))};
 async function ratesGo(){if(rateBusy)return;rateBusy=true;pigBar();
- try{const v=await rateFetch();if(!v.usd&&!v.g18)throw 0;const o=rates();lsJ(RK,{...o,at:Date.now(),v:{...o.v,...v}});rateErr=false;await ratePast()}catch(e){rateErr=true}
+ try{const v=await rateFetch();if(!v.usd&&!v.g18)throw 0;const o=rates();ratesPut({...o,at:Date.now(),v:{...o.v,...v}});rateErr=false;await ratePast()}catch(e){rateErr=true}
  rateBusy=false;if(!window.FIREBASE_CONFIG||C&&!need)render();if($('#pgT'))pigDraw()}
 // قیمت پایان ماه‌های گذشته برای «روند دارایی»: برای هر نوعی که در قلک هست، ماهی یک بار همراه همان دکمه گرفته می‌شود
 async function ratePast(){const now=mkey(today()),h={...rates().h};await Promise.all(Object.keys(UNITS).filter(u=>u!=='irt'&&saves().some(x=>x.u===u)&&h[u]?.m!==now).map(async u=>{const ac=new AbortController,t=setTimeout(()=>ac.abort(),12000);try{
   const r=await fetch(`https://api.tgju.org/v1/market/indicator/summary-table-data/${UNITS[u][5]}?start=0&length=400`,{signal:ac.signal,credentials:'omit',referrerPolicy:'no-referrer'}),k={};for(const x of(await r.json()).data){const d=String(x[6]).replace(/\//g,'-'),p=Math.round(+String(x[3]).replace(/,/g,'')/10);if(!/^\d{4}-\d\d-\d\d$/.test(d)||!(p>0))continue;const m=mkey(d);if(!k[m]||k[m][0]<d)k[m]=[d,p]}
-  if(Object.keys(k).length)h[u]={m:now,k:Object.fromEntries(Object.entries(k).map(([m,v])=>[m,v[1]]))}}catch(e){}finally{clearTimeout(t)}}));lsJ(RK,{...rates(),h})}
+  if(Object.keys(k).length)h[u]={m:now,k:Object.fromEntries(Object.entries(k).map(([m,v])=>[m,v[1]]))}}catch(e){}finally{clearTimeout(t)}}));ratesPut({...rates(),h})}
 const ratePastOf=(u,k)=>{const h=rates().h?.[u]?.k;for(let i=0;h&&i<3;i++)if(h[k-i])return h[k-i];return 0},rateAt=(u,k)=>u==='irt'?1:k>=mkey(today())?rate(u):ratePastOf(u,k)||rate(u);
 const rateGap=ks=>saves(0).some(x=>x.u!=='irt'&&ks.some(k=>k<mkey(today())&&k>=mkey(x.date)&&!ratePastOf(x.u,k)));
 
@@ -43,7 +49,7 @@ const gainAll=o=>{const l=Object.keys(UNITS).filter(u=>u!=='irt'&&held(u,0,o)&&r
 function pigBar(){const e=$('#pgB');if(!e)return;const r=rates();e.innerHTML=`<small class="${rateErr?'out':''}">${rateBusy?L('در حال گرفتن قیمت…'):rateErr?r.at?L('قیمت تازه نرسید؛ قیمت {0}',ago(r.at)):L('قیمت‌ها نرسید'):r.at?L('قیمت از tgju.org، {0}',ago(r.at)):L('قیمت هنوز گرفته نشده')}</small><button class="btn soft" data-act="pgR"${rateBusy?' disabled':''}>${ic('restore')}${L('به‌روزرسانی قیمت‌ها')}</button>`}
 
 /* ---------- صفحه‌ی قلک ---------- */
-const pigLine=()=>{const b=(o,t)=>`<button class="pgl" data-act="piggy" data-v="${o}">${ic('piggy')}<span>${t}</span>${ic('left')}</button>`,s=saves(0).length,m=C&&S.own.length;return`<div class="pgls">${s?b(0,C?L('نقد {0} + قلک مشترک {1}',signed(cash()),fa(piggy(0))):L('نقد {0} + قلک {1}',signed(cash()),fa(piggy(0)))):m?'':b(0,L('قلک'))}${m?b(1,L('قلک شخصی {0}، جدا از موجودی کل',fa(piggy(1)))):''}</div>`};
+const pigLine=()=>{const b=(o,t)=>`<button class="pgl" data-act="piggy" data-v="${o}">${ic('piggy')}<span>${t}</span>${ic('left')}</button>`,s=saves(0).length,m=C&&S.own.length,o=debt('o',1),l=debt('l',1),d=t=>`<button class="pgl" data-act="debts">${ic('coins')}<span>${t}</span>${ic('left')}</button>`;return`<div class="pgls">${s?b(0,C?L('نقد {0} + قلک مشترک {1}',signed(cash()),fa(piggy(0))):L('نقد {0} + قلک {1}',signed(cash()),fa(piggy(0)))):(m?'':b(0,L('قلک')))+(o||l?d(L('نقد {0}',signed(cash()))):'')}${o?d(L('بدهی خانه به اعضا')+' '+sg('−',o)):''}${l?d(L('طلب خانه از اعضا')+' '+sg('+',l)):''}${m?b(1,L('قلک شخصی {0}، جدا از موجودی کل',fa(piggy(1)))):''}${noRate().length?b(noRate(0).length?0:1,L('قیمت هنوز گرفته نشده')):''}</div>`};
 // متن ردیف تنظیمات
 const pigSet=()=>{const l=[];if(saves(0).length)l.push(C?L('مشترک: {0} تومان',fa(piggy(0))):L('{0} تومان',fa(piggy(0))));if(C&&S.own.length)l.push(L('شخصی: {0} تومان',fa(piggy(1))));return l.join('<br>')||L('پول، دلار، طلا و سکه‌ی کنارگذاشته')};
 const pigSeg=act=>C?`<div class="seg">${[[0,L('مشترک')],[1,L('شخصی')]].map(([v,l])=>`<button data-act="${act}" data-v="${v}" class="${pigO===v?'on':''}" aria-pressed="${pigO===v}">${l}</button>`).join('')}</div>`:'';
@@ -88,4 +94,4 @@ const PIGGY={
  // حذف از خود فهرست؛ با «بازگردانی» برمی‌گردد
  pgX(d){const x=saves().find(p=>p.id===d.id);if(!x)return;const o=x.o?1:0,k=o?'own':'plan';if(held(x.u,x.id,o)<0)return toast(L('قبلاً بیشتر از این برداشته‌اید؛ اول آن برداشت را حذف یا ویرایش کنید.'));change(L('حذف شد'),()=>S[k]=S[k].filter(p=>p.id!==x.id));const y=D.querySelector('.sb')?.scrollTop||0;A.piggy();D.querySelector('.sb').scrollTop=y},
  pgP(d){const u=d.v,x=UNITS[u],r=rates();open(top_(L('قیمت {0}',L(x[0])),'piggy')+`<div class="sb"><p>${r.v?.[u]?L('قیمت tgju.org: {0} تومان',fa(r.v[u])):L('قیمت سایت هنوز نرسیده است.')}</p><div class="amt"><input id="bud" inputmode="numeric" autocomplete="off" placeholder="${L('۰')}" aria-label="${L('قیمت دستی')}" value="${r.m?.[u]?fa(r.m[u]):''}"><small>${L('تومان. برای قیمت خودکار خالی بگذارید.')}</small></div></div><div class="sf"><button class="btn" data-act="pgM" data-v="${u}">${L('ذخیره')}</button></div>`,1)},
- pgM(d){const r=rates(),n=num($('#bud').value),m={...r.m};n?m[d.v]=n:delete m[d.v];lsJ(RK,{...r,m});render();A.piggy()}};
+ pgM(d){const r=rates(),n=num($('#bud').value),m={...r.m};n?m[d.v]=n:delete m[d.v];ratesPut({...r,m});render();A.piggy()}};

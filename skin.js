@@ -16,17 +16,17 @@ const skinNote=()=>saCard()+(skinKept()?'':`<section class="card"><div class="he
 
 /* ---------- صفحه‌ی خانه ---------- */
 const ring=(p,w=9,n='')=>`<div class="ring"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" stroke-width="${w}"/><circle class="v" cx="40" cy="40" r="34" stroke-width="${w}" pathLength="100" stroke-dasharray="${Math.min(p,100)} 200"${p>0?'':' stroke="none"'}/></svg>${n||`<b>${fd(Math.round(p))}%</b>`}</div>`;
-function homeParts(){const a=inM(mk),i=sum(a,'in'),o=sum(a,'out'),b=S.budget,p=b?o/b*100:0,s=skin(),hue=p>100?'--act:var(--out)':p>80?'--act:var(--warn)':'';
+function homeParts(){const a=inM(mk),l5=order([...a,...moves().filter(x=>mkey(x.date)===mk)]).slice(0,5),i=sum(a,'in'),o=sum(a,'out'),b=S.budget,p=b?o/b*100:0,s=skin(),hue=p>100?'--act:var(--out)':p>80?'--act:var(--warn)':'';
  const left=p>100?L('{0} تومان بیشتر از بودجه خرج شده',fa(o-b)):L('{0} تومان از {1} تومان مانده',fa(b-o),fa(b));
  return{a,i,o,b,p,left,
-  bal:`<div class="bal"><span>${L('موجودی کل')}</span><b data-n="bal">${signed(cash()+piggy(0))}<i>${L('تومان')}</i></b>${pigLine()}</div>`,
+  bal:`<div class="bal"><span>${L('موجودی کل')}</span><b data-n="bal">${signed(total())}<i>${L('تومان')}</i></b>${pigLine()}</div>`,
   duo:`<div class="duo">${[['in','dn',L('درآمد ماه'),i,L('ثبت درآمد')],['out','up',L('هزینه ماه'),o,L('ثبت هزینه')]].map(([t,x,l,v,n])=>`<button class="${t}" data-act="new" data-v="${t}">${ic(x)}<span>${l}</span><b data-n="${t}">${fa(v)}</b><small>+ ${n}</small></button>`).join('')}</div>`,
   sms:`<button class="btn soft smsb" data-act="sms">${ic('sms')}${L('از پیامک')}</button>`,
   budget:`<section class="card bud" style="${hue}"><div class="head"><h2>${L('بودجه ماهانه')}</h2><button data-act="budget">${b?L('تغییر'):L('تعیین بودجه')}</button></div>${!b?`<small>${L('برای هزینه‌های ماه یک سقف بگذارید تا ببینید چقدر مانده.')}</small>`
    :s==='pay'?`<div class="rg">${ring(p)}<p>${left}</p></div>`
    :s==='night'?`<div class="sgs"><b>${fd(Math.round(p))}%</b><div aria-hidden="true">${Array.from({length:24},(_,k)=>`<i style="--n:${k}"${k<p/100*24?' class="on"':''}></i>`).join('')}</div></div><small>${left}</small>`
    :`<div class="meter"><i style="width:${Math.min(p,100)}%"></i></div><small>${left}</small>`}</section>`,
-  last:`<section class="card"><div class="head"><h2>${L('آخرین تراکنش‌ها')}</h2>${a.length?`<button data-act="tab" data-v="list">${L('همه')}</button>`:''}</div>${order(a).slice(0,5).map(t=>row(t,1)).join('')||empty('bills',L('در این ماه چیزی ثبت نشده است.'))}</section>`}}
+  last:`<section class="card"><div class="head"><h2>${L('آخرین تراکنش‌ها')}</h2>${l5.length?`<button data-act="tab" data-v="list">${L('همه')}</button>`:''}</div>${l5.map(t=>anyRow(t,1)).join('')||empty('bills',L('در این ماه چیزی ثبت نشده است.'))}</section>`}}
 const HOME={
 pay(h){const c=cats('out');return`<header class="pt">${month()}</header><div class="bans"><div class="ban b1">${h.bal}</div>${[['b2','in',L('درآمد ماه'),h.i],['b3','out',L('هزینه ماه'),h.o]].map(([k,t,l,v])=>`<div class="ban ${k}"><div class="bal"><span>${l}</span><b data-n="${t}">${fa(v)}</b></div></div>`).join('')}</div>
  <div class="wrap">${note()}${skinNote()}<section class="card"><div class="head"><h2>${L('چه خرجی کردید؟')}</h2></div><div class="qc">${c.slice(0,c.length>8?7:8).map(x=>`<button data-act="quick" data-v="${esc(x[0])}" style="--c:${x[2]}"><span class="ic">${ic(x[1])}</span>${esc(catName('out',x[0]))}</button>`).join('')}${c.length>8?`<button data-act="new" data-v="out" style="--c:#6f7f7b"><span class="ic">${ic('other')}</span>${L('بیشتر')}</button>`:''}</div><div class="acts"><button class="btn soft" data-act="new" data-v="in">${ic('dn')}${L('درآمد')}</button>${h.sms}</div></section>${nearRem()}${h.budget}${h.last}</div>`},

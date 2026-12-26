@@ -6,7 +6,7 @@ const CFG=window.FIREBASE_CONFIG,APP_URL=location.origin+location.pathname.repla
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let fbp=null,AU=null,FS=null,GEN=0,unsub=[],live=false,mem=[],fly=new Map,need=false,claimed=false;
 const rid=n=>{const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';let s='';while(s.length<n)for(const x of crypto.getRandomValues(new Uint8Array(n*2)))if(x<248&&s.length<n)s+=a[x%62];return s};
-const fb=()=>fbp=fbp||new Promise((ok,no)=>{const s=document.createElement('script');s.src='firebase.js?v=29';s.onload=()=>{try{const x=FB.start(CFG);AU=x.auth;FS=x.fs;FB.emu?.(AU,FS);const u=FB.onAuthStateChanged(AU,()=>{u();ok()})}catch(e){no(e)}};s.onerror=()=>{fbp=null;no({code:'unavailable'})};document.head.append(s)});
+const fb=()=>fbp=fbp||new Promise((ok,no)=>{const s=document.createElement('script');s.src='firebase.js?v=30';s.onload=()=>{try{const x=FB.start(CFG);AU=x.auth;FS=x.fs;FB.emu?.(AU,FS);const u=FB.onAuthStateChanged(AU,()=>{u();ok()})}catch(e){no(e)}};s.onerror=()=>{fbp=null;no({code:'unavailable'})};document.head.append(s)});
 const wait=(p,ms=25000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),ms))]);
 const at=(...p)=>FB.doc(FS,'homes',...p);
 const mine=()=>C&&S.members.find(m=>m.uid===C.uid);
@@ -73,8 +73,11 @@ function remOn(h,g){let first=true;unsub.push(FB.onSnapshot(FB.collection(FS,'ho
 const BOX={plan:{q:'pl',path:()=>['homes',C.hid,'plan'],good:goodPlan,off:v=>planOff=v},own:{q:'ol',path:()=>['users',C.uid,'own'],good:goodOwn,off:v=>ownOff=v}};
 function boxSend(k,id){const b=BOX[k],v=C[b.q]?.[id],me=C;if(v===undefined||!FS||!AU.currentUser)return;const r=FB.doc(FS,...b.path(),id);let d=null;if(v){const{id:_,o:_o,...x}=v;d={v:JSON.stringify(x)}}
  (d?FB.setDoc(r,d):FB.deleteDoc(r)).then(()=>{if(C===me&&C[b.q][id]===v){delete C[b.q][id];calmSave()}},e=>{if(C!==me)return;if(e.code==='permission-denied')b.off(true);else console.error(e)})}
-function boxOn(k,g){const b=BOX[k];let first=true;unsub.push(FB.onSnapshot(FB.collection(FS,...b.path()),{includeMetadataChanges:true},s=>{if(g!==GEN||!C)return;if(s.empty&&s.metadata.fromCache)return;const m=new Map(b.good(s.docs.map(d=>{try{return{...JSON.parse(d.data().v),id:d.id}}catch(e){return null}})).map(r=>[r.id,r])),q=C[b.q]||{};
+function boxOn(k,g){const b=BOX[k];let first=true;unsub.push(FB.onSnapshot(FB.collection(FS,...b.path()),{includeMetadataChanges:true},s=>{if(g!==GEN||!C)return;if(s.empty&&s.metadata.fromCache)return;if(k==='plan'){const d=s.docs.find(d=>d.id==='rates');let x=null;try{x=d&&JSON.parse(d.data().v)}catch(e){}if(ratesIn(x)&&first&&!s.metadata.fromCache)ratesSend()}
+  const m=new Map(b.good(s.docs.map(d=>{try{return{...JSON.parse(d.data().v),id:d.id}}catch(e){return null}})).map(r=>[r.id,r])),q=C[b.q]||{};
   for(const id in q)q[id]?m.set(id,q[id]):m.delete(id);S[k]=[...m.values()];if(!s.metadata.fromCache){b.off(false);if(first){first=false;Object.keys(q).forEach(id=>boxSend(k,id))}}save();soft()},e=>{if(g===GEN)b.off(e.code==='permission-denied')}))}
+// قیمت‌های قلک؛ در همان جای برنامه‌ریزی خانه و با شناسه‌ی rates
+window.ratesSend=()=>{if(!C||!FS||!AU.currentUser)return;const r=rates();if(!r.at&&!r.t)return;let v=JSON.stringify(r);if(v.length>5900)v=JSON.stringify({...r,h:{}});FB.setDoc(FB.doc(FS,'homes',C.hid,'plan','rates'),{v}).catch(()=>{})};
 const boxT={},boxRetry=k=>{if(FS&&AU.currentUser&&Date.now()-(boxT[k]||0)>5000){boxT[k]=Date.now();boxOn(k,GEN)}};window.planRetry=()=>boxRetry('plan');window.ownRetry=()=>boxRetry('own');
 let remT0=0;window.remRetry=()=>{if(FS&&AU.currentUser&&Date.now()-remT0>5000){remT0=Date.now();remOn(C.hid,GEN)}};
 function catsHelp(){open(top_(L('دسته‌ها'))+`<div class="sb"><p style="font-weight:600">${L('یک کار یک‌باره مانده است.')}</p><p>${C.owner?L('برای ذخیره‌ی دسته‌ها باید متن تازه‌ی Rules در Firebase گذاشته شود. بعد از آن «دوباره امتحان کن» را بزنید.'):L('برای تغییر دسته‌ها، سازنده‌ی حساب خانه باید تنظیمات Firebase را به‌روز کند.')}</p><p class="out" id="cH" role="alert"></p></div><div class="sf"><button class="btn" data-act="catsTry">${L('دوباره امتحان کن')}</button></div>`)}

@@ -237,3 +237,8 @@ html:is([data-size=l],[data-size=x]) .tx .t :is(b,small){white-space:normal;over
 .pgw{display:grid;gap:12px}.pgt{text-align:center;padding:6px 0}.pgt b{display:block;font-size:calc(32px*var(--fn));font-weight:800;line-height:1.5}.pgb{display:grid;gap:6px;text-align:center}
 #pgT .tx .t small{white-space:normal}
 #sheet .sb{grid-auto-rows:max-content}.sf .btn{white-space:nowrap}
+.pgh .t b{white-space:normal}.pgh .t i{font-style:normal}.pgh>button{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:12px}.pgh>button svg{width:20px}
+.pgc{display:grid;gap:10px}.pgk{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;width:100%;text-align:start;color:inherit}.pgk svg{width:96px;flex:none;transform:rotate(-90deg)}.pgk circle{fill:none;stroke-width:15}
+.pgg{display:grid;gap:2px;min-width:0}.pgg b{font-size:calc(24px*var(--fn));font-weight:800;line-height:1.4;white-space:nowrap}.pgg i{font-style:normal;font-weight:500;font-size:calc(14px*var(--fs));color:var(--mut);margin-inline-start:6px}
+.pgs>div{display:grid;grid-template-columns:12px minmax(0,1fr) auto minmax(44px,auto);align-items:center;gap:10px;min-height:40px;font-size:calc(15px*var(--fs))}.pgs i{width:12px;height:12px;border-radius:4px}.pgs span{font-weight:600}.pgs small{display:block}.pgs b{font-weight:700;white-space:nowrap}.pgs em{font-style:normal;color:var(--mut);text-align:end}
+.pgls{display:grid;justify-items:start}

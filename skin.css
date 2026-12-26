@@ -169,3 +169,4 @@ html:is([data-size=l],[data-size=x]) :is(.pt,.big,.ban) .bal b i{display:block;m
 .dk dialog[open]:not(#lock){animation:deskin .22s var(--ez)}@keyframes deskin{from{opacity:0;transform:scale(.96)}}
 .dk .sh{padding-top:14px}.dk .sh::before{display:none}.dk .kp{display:none}
 .dk[data-skin] #toast{inset-block-end:28px}
+.dk .wrap>.sett{column-span:all;max-width:460px;margin-bottom:16px}

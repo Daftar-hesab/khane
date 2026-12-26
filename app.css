@@ -254,3 +254,5 @@ html:is([data-size=l],[data-size=x]) .tx .t :is(b,small){white-space:normal;over
 .pgt .pgn{display:block}.pgn span{white-space:nowrap}
 .bkc{display:grid;gap:12px}.bkc>div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tx .m.mv{color:var(--mut)}
+
+.seg.sett button{display:flex;align-items:center;justify-content:center;gap:8px}

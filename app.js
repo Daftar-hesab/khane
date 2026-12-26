@@ -89,18 +89,17 @@ rep(){const a=inM(mk),o=a.filter(t=>t.type==='out'),so=sum(a,'out'),si=sum(a,'in
  <section class="card"><div class="head"><h2>هزینه‌ها به تفکیک دسته</h2></div>${c.map(([n,v])=>{const x=catOf('out',n);return`<div class="bar" style="--c:${x[2]}"><span class="ic">${ic(x[1])}</span><div><p><span>${esc(n)}</span><span>${fa(v)}</span></p><div class="track"><i style="width:${v/c[0][1]*100}%"></i></div><small>${pct(v,so)} از هزینه‌ها</small></div></div>`}).join('')||empty('chart','در این ماه هزینه‌ای ثبت نشده است.')}</section>
  ${m.length?`<section class="card"><div class="head"><h2>سهم هر عضو از هزینه</h2></div>${m.map(([id,v])=>`<div class="bar" style="--c:var(--act)"><span class="av">${esc([...who(id)][0])}</span><div><p><span>${esc(who(id))}</span><span>${fa(v)}</span></p><div class="track"><i style="width:${v/m[0][1]*100}%"></i></div><small>${pct(v,so)} از هزینه‌ها</small></div></div>`).join('')}</section>`:''}</div>`},
 set(){return`<header class="pt"><h1>تنظیمات</h1></header><div class="wrap" style="margin-top:8px">
- ${window.FIREBASE_CONFIG?`<section class="card"><button class="set" data-act="share0">${ic('home')}<span>حساب مشترک خانه<small>${C?need?'باید دوباره وارد شوید':waiting()?'در انتظار اینترنت':live?'وصل و هماهنگ':'در حال وصل شدن':'همه‌ی اعضا با گوشی خودشان ثبت کنند'}</small></span>${ic('left')}</button></section>`:''}
+ ${window.FIREBASE_CONFIG?`<section class="card"><button class="set" data-act="share0">${ic('home')}<span>حساب خانه و دعوت عضو<small>${waiting()?'در انتظار اینترنت':live?'وصل و هماهنگ':'در حال وصل شدن'}</small></span>${ic('left')}</button></section>`:''}
  <section class="card"><div class="head"><h2>اعضای خانه</h2></div>${S.members.map(m=>`<button class="set" data-act="member" data-id="${esc(m.id)}"><span class="av">${esc([...m.name][0])}</span><span>${esc(m.name)}${C&&m.uid?`<small>${m.uid===C.uid?'شما':'وصل به حساب خانه'}</small>`:''}</span>${ic('left')}</button>`).join('')}<button class="set" data-act="member" data-id="0">${ic('user')}<span>افزودن عضو</span></button></section>
  <section class="card"><button class="set" data-act="budget">${ic('target')}<span>بودجه ماهانه<small>${S.budget?fa(S.budget)+' تومان':'تعیین نشده'}</small></span>${ic('left')}</button></section>
  <section class="card"><button class="set" data-act="backup">${ic('share')}<span>گرفتن پشتیبان<small>متن پشتیبان را برای خودتان بفرستید</small></span>${ic('left')}</button>${C?'':`<button class="set" data-act="restore">${ic('restore')}<span>بازیابی پشتیبان<small>برگرداندن اطلاعات روی این گوشی</small></span>${ic('left')}</button>`}</section>
  <p style="padding:0 8px"><small>${C?'اطلاعات در حساب مشترک خانه ذخیره می‌شود و همه‌ی اعضای آن می‌بینند.':'اطلاعات فقط روی همین گوشی ذخیره می‌شود. با پاک کردن برنامه، اطلاعات هم پاک می‌شود؛ هر چند وقت یک بار پشتیبان بگیرید.'}</small></p></div>`}};
 function note(){if(!window.FIREBASE_CONFIG)return'';const b=(t,s,l)=>`<section class="card"><div class="head" style="margin:0"><p style="font-weight:600">${t}<br><small style="font-weight:400">${s}</small></p><button data-act="share0">${l}</button></div></section>`;
- if(C)return need?b('هماهنگ نیست','برای دیدن ثبت‌های بقیه دوباره وارد شوید.','ورود'):waiting()&&(!live||!navigator.onLine)?b(fd(waiting())+' تغییر در انتظار اینترنت','روی گوشی ذخیره شده و خودکار فرستاده می‌شود.','وضعیت'):'';
- return localStorage.getItem('hesab-khane-out')?b('از حساب مشترک خارج شده‌اید','این‌ها فقط اطلاعات همین گوشی است.','ورود'):S.tx.length?'':b('عضو یک خانه هستید؟','با کد دعوت به حساب مشترک بپیوندید.','شروع')}
+ return C&&waiting()&&(!live||!navigator.onLine)?b(fd(waiting())+' تغییر در انتظار اینترنت','روی گوشی ذخیره شده و خودکار فرستاده می‌شود.','وضعیت'):''}
 function rows(){const s=digits(q.trim()),a=order(inM(mk)).filter(t=>(!ft||t.type===ft)&&(!fu||t.by===fu)&&(!s||digits((t.desc||'')+' '+t.cat+' '+t.a).includes(s)));
  const g=new Map;a.forEach(t=>g.set(t.date,[...(g.get(t.date)||[]),t]));
  return[...g].map(([d,l])=>{const n=sum(l,'in')-sum(l,'out');return`<div class="day"><span>${dfull(d)}</span><span>${sg(n>0?'+':n<0?'−':'',n)}</span></div><section class="card">${l.map(t=>row(t)).join('')}</section>`}).join('')||empty('search',s||ft||fu?'چیزی با این جستجو پیدا نشد.':'در این ماه چیزی ثبت نشده است.')}
-function render(){$('#view').innerHTML=V[tab]();
+function render(){if(window.FIREBASE_CONFIG&&(!C||need))return;$('#nav').hidden=false;$('#view').innerHTML=V[tab]();
  $('#nav').innerHTML=[['home','home','خانه'],['list','list','تراکنش‌ها'],0,['rep','chart','گزارش'],['set','gear','تنظیمات']].map(x=>x?`<button data-act="tab" data-v="${x[0]}" class="${tab===x[0]?'on':''}"${tab===x[0]?' aria-current="page"':''}>${ic(x[1])}${x[2]}</button>`:`<button class="add" data-act="new" data-v="out" aria-label="ثبت تراکنش">${ic('plus')}</button>`).join('')}
 
 /* ---------- برگه‌ها ---------- */
@@ -184,7 +183,16 @@ document.addEventListener('input',e=>{const t=e.target;
  else if(t.id==='desc')F.desc=t.value;
  else if(t.id==='q'){q=t.value;$('#rows').innerHTML=rows()}
  else if(t.id==='smsT'){SMS=parseSms(t.value);smsList()}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'){const a={amt:'save',desc:'save',bud:'budS',mn:'memS',gP:'gGo',cN:'claimN'}[e.target.id];if(a){e.preventDefault();A[a]()}else if(e.target.id==='q')e.target.blur()}});
+/* ---------- صفحه‌کلید: کادری که در آن می‌نویسید همیشه بالای صفحه‌کلید دیده شود ---------- */
+const VV=window.visualViewport,ROOT=document.documentElement;
+function kbd(){if(!VV)return;const h=ROOT.clientHeight,on=VV.scale<1.05&&h-VV.height>120,st=ROOT.style;ROOT.classList.toggle('kb',on);
+ if(on){st.setProperty('--kb',Math.max(0,h-VV.height-VV.offsetTop)+'px');st.setProperty('--vh',VV.height+'px');st.setProperty('--kh',h-VV.height+'px')}else for(const p of['--kb','--vh','--kh'])st.removeProperty(p)}
+function reveal(){const e=document.activeElement;if(!VV||VV.scale>=1.05||!e?.matches('input,textarea'))return;const box=e.closest('.sb'),r=(e.closest('.fld')||e).getBoundingClientRect(),c=box?.getBoundingClientRect(),
+ top=(c?c.top:VV.offsetTop)+8,end=(c?c.bottom:VV.offsetTop+VV.height)-8;if(r.top>=top&&r.bottom<=end)return;
+ const d=r.top-top-Math.max(0,(end-top-r.height)*.35);(box||window).scrollBy(0,d)}
+if(VV){VV.addEventListener('resize',()=>{kbd();reveal()});VV.addEventListener('scroll',kbd);
+ document.addEventListener('focusin',()=>{for(const t of[60,350,700])setTimeout(()=>{kbd();reveal()},t)});document.addEventListener('input',reveal)}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'){const f=e.target.closest('.gf'),q=f&&[...f.querySelectorAll('input')],nx=q&&q[q.indexOf(e.target)+1];if(nx){e.preventDefault();nx.focus();return}const a={amt:'save',desc:'save',bud:'budS',mn:'memS',gE:'gGo',gP:'gGo',gR:'gGo',cN:'claimN'}[e.target.id];if(a){e.preventDefault();A[a]()}else if(e.target.id==='q')e.target.blur()}});
 if(!window.FIREBASE_CONFIG)render();
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});

@@ -14,7 +14,7 @@ async function verify(l){if(l.native)return nativeAuth();lockAC?.abort();const a
   if(!c||!(new Uint8Array(c.response.authenticatorData)[32]&4))throw{name:'NotAllowedError'}}finally{if(lockAC===ac)lockAC=null}}
 function lockShow(auto=true){if(!lockOn()||!C||need)return lockClear();ROOT.classList.add('locked');document.activeElement?.blur();
  LD.innerHTML=`<div class="lk">${LOGO(84)}<h1>${L('حساب خانه')}</h1><p>${L('برنامه قفل است')}</p><p id="lkM" role="alert"></p><button class="btn" data-act="unlock">${ic('finger')}${L('باز کردن')}</button><button class="lnk" data-act="lkPass">${L('با رمز حساب باز می‌کنم')}</button></div>`;if(!LD.open)LD.showModal();if(auto)unlock(true)}
-function lockClear(){lockAC?.abort();ROOT.classList.remove('locked');if(LD.open)LD.close();LD.innerHTML='';hidAt=0}
+function lockClear(){lockAC?.abort();ROOT.classList.remove('locked');if(LD.open)LD.close();LD.innerHTML='';hidAt=0;saGo()}
 async function unlock(quiet){if(lockBusy&&quiet)return;const l=lockOn();if(!l)return lockClear();lockBusy=true;try{await verify(l);if(locked())lockClear()}catch(e){if(e?.name!=='AbortError'&&!quiet&&$('#lkM'))$('#lkM').textContent=L('باز نشد. دوباره امتحان کنید یا با رمز حساب باز کنید.')}finally{lockBusy=false}}
 LD.addEventListener('cancel',e=>e.preventDefault());LD.addEventListener('close',()=>{if(locked())LD.showModal()});
 // بعد از یک دقیقه بیرون بودن از برنامه دوباره قفل می‌شود
@@ -30,3 +30,4 @@ Object.assign(A,{
    LS.set(LK,v);if(!lockOn())throw 0;close();render();toast(L('قفل برنامه روشن شد'))}catch(e){b.disabled=false;if($('#lsM'))$('#lsM').textContent=L('روشن نشد. دوباره امتحان کنید.')}},
  async lockOff(d,b){b.disabled=true;try{await verify(lockOn());LS.set(LK,null);close();render();toast(L('قفل برنامه خاموش شد'))}catch(e){b.disabled=false;if($('#lsM'))$('#lsM').textContent=L('برای خاموش کردن باید چهره، اثر انگشت یا رمز گوشی تأیید شود.')}}});
 if(CFG&&C&&lockOn())lockShow();else ROOT.classList.remove('locked');
+if(CFG)saCheck();

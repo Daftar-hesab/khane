@@ -1,4 +1,4 @@
-const C='hesab-v24',F=['./','index.html','app.css?v=24','skin.css?v=24','skin.js?v=24','i18n.js?v=24','icons.js?v=24','app.js?v=24','sync.js?v=24','lock.js?v=24','config.js?v=24','firebase.js?v=24','Vazirmatn.woff2','icon.svg','icon.svg?v=24','icon.png?v=24','manifest.webmanifest'];
+const C='hesab-v25',F=['./','index.html','app.css?v=25','skin.css?v=25','skin.js?v=25','smsauto.js?v=25','extra.js?v=25','i18n.js?v=25','icons.js?v=25','app.js?v=25','sync.js?v=25','lock.js?v=25','config.js?v=25','firebase.js?v=25','Vazirmatn.woff2','icon.svg','icon.svg?v=25','icon.png?v=25','manifest.webmanifest'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('hesab-')&&x!==C).map(x=>caches.delete(x))))));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;e.respondWith(fetch(e.request).then(r=>{const c=r.clone();caches.open(C).then(x=>x.put(e.request,c));return r}).catch(()=>caches.open(C).then(c=>c.match(e.request))))});

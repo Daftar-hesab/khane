@@ -78,6 +78,13 @@ service cloud.firestore {
           && request.resource.data.n is number && str(request.resource.data.cat, 40);
       }
 
+      // هدف‌ها، بدهی‌ها و امکانات بعدی: هر مورد یک متن کوتاه که خود برنامه می‌سازد و هنگام خواندن بررسی می‌کند
+      match /plan/{p} {
+        allow read, delete: if isMember(h);
+        allow create, update: if isMember(h) && p.matches('^[A-Za-z0-9_-]{1,40}$')
+          && request.resource.data.keys().hasOnly(['v']) && str(request.resource.data.v, 6000);
+      }
+
       match /tx/{t} {
         allow read: if isMember(h);
         allow create, update: if isMember(h)

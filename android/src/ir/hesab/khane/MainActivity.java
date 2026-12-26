@@ -1,10 +1,15 @@
 package ir.hesab.khane;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.KeyguardManager;
+import android.app.NotificationManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.graphics.Color;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
@@ -12,6 +17,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.provider.Settings;
+import android.provider.Telephony;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceError;
@@ -19,6 +26,9 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
@@ -30,7 +40,9 @@ public class MainActivity extends Activity {
             + "<body style='margin:0;height:100vh;display:grid;place-content:center;gap:20px;text-align:center;padding:24px;box-sizing:border-box;background:#2456e0;color:#fff;font:18px/1.8 sans-serif'>"
             + "<div>برنامه باز نشد.<br>اینترنت را وصل کنید و دوباره بزنید.</div>"
             + "<a href='" + APP + "' style='background:#fff;color:#14171f;padding:12px;border-radius:16px;text-decoration:none;font-weight:bold'>دوباره امتحان کن</a>";
-    static final int AUTH = 7;
+    static final int AUTH = 7, SMS = 8;
+    static volatile MainActivity visible;
+    volatile boolean smsTap;
     static long lastGone;
     WebView web;
 
@@ -41,6 +53,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        if (b == null) tapped(getIntent());
         web = new WebView(this);
         web.setBackgroundColor(0xFF2456E0);
         setContentView(web);
@@ -77,8 +90,20 @@ public class MainActivity extends Activity {
         web.loadUrl(APP);
     }
 
-    @Override protected void onPause() { super.onPause(); web.onPause(); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override protected void onPause() { super.onPause(); visible = null; web.onPause(); }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        web.onResume();
+        visible = this;
+        ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(SmsReceiver.ID);
+        smsNew();
+    }
+
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); tapped(i); }
+    void tapped(Intent i) { if (i != null && i.getBooleanExtra("sms", false) && (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) smsTap = true; }
+
     @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
 
     @Override
@@ -112,6 +137,22 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int req, int res, Intent d) {
         super.onActivityResult(req, res, d);
         if (req == AUTH) authDone(res == RESULT_OK);
+    }
+
+    /* ---------- پیامک بانک ---------- */
+    static boolean smsOn(Context c) { return c.getSharedPreferences("app", MODE_PRIVATE).getBoolean("sms", false); }
+    boolean smsAllowed() {
+        return checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
+                && checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED;
+    }
+    void smsNew() { web.evaluateJavascript("window.androidSmsNew&&androidSmsNew()", null); }
+    /** برنامه‌ی پیامک گوشی چند لحظه بعد از رسیدن، پیامک را در صندوق می‌گذارد. */
+    void smsArrived() { for (int ms : new int[]{1500, 6000}) web.postDelayed(() -> { if (visible == this) smsNew(); }, ms); }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] p, int[] g) {
+        super.onRequestPermissionsResult(req, p, g);
+        if (req == SMS) web.evaluateJavascript("window.androidSms&&androidSms(" + smsAllowed() + ")", null);
     }
 
     ClipboardManager clip() { return (ClipboardManager) getSystemService(CLIPBOARD_SERVICE); }
@@ -154,6 +195,19 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** فایل اکسل را برای ذخیره یا فرستادن به برنامه‌ی دیگر می‌دهد. */
+        @JavascriptInterface
+        public void file(String b64) {
+            byte[] data;
+            try { data = android.util.Base64.decode(b64, android.util.Base64.DEFAULT); } catch (Exception e) { return; }
+            runOnUiThread(() -> {
+                try (java.io.FileOutputStream o = openFileOutput(IcsProvider.XLS, MODE_PRIVATE)) { o.write(data); } catch (Exception e) { return; }
+                Intent i = new Intent(Intent.ACTION_SEND).setType(IcsProvider.XLS_TYPE).putExtra(Intent.EXTRA_STREAM, IcsProvider.XLS_URI).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                i.setClipData(ClipData.newRawUri("", IcsProvider.XLS_URI));
+                try { startActivity(Intent.createChooser(i, "فایل اکسل")); } catch (Exception ignored) {}
+            });
+        }
+
         @JavascriptInterface
         public boolean canAuth() {
             return ((KeyguardManager) getSystemService(KEYGUARD_SERVICE)).isDeviceSecure();
@@ -163,6 +217,46 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void auth() {
             runOnUiThread(MainActivity.this::askAuth);
+        }
+
+        @JavascriptInterface
+        public boolean smsOk() { return smsAllowed(); }
+
+        /** نتیجه به window.androidSms می‌رود. */
+        @JavascriptInterface
+        public void smsAsk() {
+            runOnUiThread(() -> requestPermissions(Build.VERSION.SDK_INT >= 33
+                    ? new String[]{Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS, Manifest.permission.POST_NOTIFICATIONS}
+                    : new String[]{Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS}, SMS));
+        }
+
+        @JavascriptInterface
+        public void smsSet(boolean on) { getSharedPreferences("app", MODE_PRIVATE).edit().putBoolean("sms", on).apply(); }
+
+        /** برنامه با زدن روی اعلان باز شده؟ فقط یک بار بله می‌گوید. */
+        @JavascriptInterface
+        public boolean smsTapped() { boolean t = smsTap; smsTap = false; return t; }
+
+        /** فقط پیامک‌های بانک، از زمان داده‌شده به بعد. پیامک شخصی و رمز پویا هرگز به صفحه نمی‌رسد. */
+        @JavascriptInterface
+        public String smsRead(String since) {
+            JSONArray out = new JSONArray();
+            if (!smsOn(MainActivity.this) || !smsAllowed()) return "[]";
+            try (Cursor c = getContentResolver().query(Telephony.Sms.Inbox.CONTENT_URI, new String[]{"address", "body", "date"},
+                    "date>?", new String[]{String.valueOf(Long.parseLong(since))}, "date ASC")) {
+                while (c != null && c.moveToNext() && out.length() < 200) {
+                    int k = BankSms.check(c.getString(0), c.getString(1));
+                    if (k != BankSms.NO) out.put(new JSONObject().put("s", c.getString(0)).put("b", c.getString(1)).put("t", c.getLong(2)).put("k", k == BankSms.BANK));
+                }
+            } catch (Exception e) { return "[]"; }
+            return out.toString();
+        }
+
+        @JavascriptInterface
+        public void appSettings() {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) {}
+            });
         }
 
         @JavascriptInterface

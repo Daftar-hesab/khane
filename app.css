@@ -232,3 +232,8 @@ html:is([data-size=l],[data-size=x]) .tx .t :is(b,small){white-space:normal;over
 .swb{position:relative;overflow:hidden}.swb::before{content:"";position:absolute;inset-inline:0;top:var(--y);height:var(--h);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6'/%3E%3C/svg%3E") 20px center/24px no-repeat,#c5303f}
 .swb::after{content:"";position:absolute;right:20px;top:var(--y);height:var(--h);width:24px;background:inherit;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6'/%3E%3C/svg%3E") center/24px no-repeat}
 #view .tx.sw{position:relative;z-index:1;background:var(--card);animation:none;will-change:transform}
+/* ---------- قلک ---------- */
+.pgl{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:calc(14px*var(--fs));font-weight:600;color:inherit;max-width:100%;text-align:start}.pgl svg{width:18px;flex:none}
+.pgw{display:grid;gap:12px}.pgt{text-align:center;padding:6px 0}.pgt b{display:block;font-size:calc(32px*var(--fn));font-weight:800;line-height:1.5}.pgb{display:grid;gap:6px;text-align:center}
+#pgT .tx .t small{white-space:normal}
+#sheet .sb{grid-auto-rows:max-content}.sf .btn{white-space:nowrap}

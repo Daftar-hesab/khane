@@ -12,6 +12,13 @@ service cloud.firestore {
       allow get, delete: if request.auth != null && me() == uid;
       allow create, update: if request.auth != null && me() == uid
         && request.resource.data.keys().hasOnly(['home']) && str(request.resource.data.home, 40);
+
+      // قلک شخصی: فقط خود کاربر، نه بقیه‌ی اعضای خانه
+      match /own/{p} {
+        allow read, delete: if request.auth != null && me() == uid;
+        allow create, update: if request.auth != null && me() == uid && p.matches('^[A-Za-z0-9_-]{1,40}$')
+          && request.resource.data.keys().hasOnly(['v']) && str(request.resource.data.v, 6000);
+      }
     }
 
     match /homes/{h} {

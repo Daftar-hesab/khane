@@ -19,7 +19,7 @@ const ring=(p,w=9,n='')=>`<div class="ring"><svg viewBox="0 0 80 80" aria-hidden
 function homeParts(){const a=inM(mk),i=sum(a,'in'),o=sum(a,'out'),b=S.budget,p=b?o/b*100:0,s=skin(),hue=p>100?'--act:var(--out)':p>80?'--act:var(--warn)':'';
  const left=p>100?L('{0} تومان بیشتر از بودجه خرج شده',fa(o-b)):L('{0} تومان از {1} تومان مانده',fa(b-o),fa(b));
  return{a,i,o,b,p,left,
-  bal:`<div class="bal"><span>${L('موجودی کل')}</span><b data-n="bal">${signed(sum(S.tx,'in')-sum(S.tx,'out'))}<i>${L('تومان')}</i></b></div>`,
+  bal:`<div class="bal"><span>${L('موجودی کل')}</span><b data-n="bal">${signed(cash()+piggy())}<i>${L('تومان')}</i></b>${pigLine()}</div>`,
   duo:`<div class="duo">${[['in','dn',L('درآمد ماه'),i,L('ثبت درآمد')],['out','up',L('هزینه ماه'),o,L('ثبت هزینه')]].map(([t,x,l,v,n])=>`<button class="${t}" data-act="new" data-v="${t}">${ic(x)}<span>${l}</span><b data-n="${t}">${fa(v)}</b><small>+ ${n}</small></button>`).join('')}</div>`,
   sms:`<button class="btn soft smsb" data-act="sms">${ic('sms')}${L('از پیامک')}</button>`,
   budget:`<section class="card bud" style="${hue}"><div class="head"><h2>${L('بودجه ماهانه')}</h2><button data-act="budget">${b?L('تغییر'):L('تعیین بودجه')}</button></div>${!b?`<small>${L('برای هزینه‌های ماه یک سقف بگذارید تا ببینید چقدر مانده.')}</small>`

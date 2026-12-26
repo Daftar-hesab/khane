@@ -40,7 +40,9 @@ public class MainActivity extends Activity {
             + "<body style='margin:0;height:100vh;display:grid;place-content:center;gap:20px;text-align:center;padding:24px;box-sizing:border-box;background:#2456e0;color:#fff;font:18px/1.8 sans-serif'>"
             + "<div>برنامه باز نشد.<br>اینترنت را وصل کنید و دوباره بزنید.</div>"
             + "<a href='" + APP + "' style='background:#fff;color:#14171f;padding:12px;border-radius:16px;text-decoration:none;font-weight:bold'>دوباره امتحان کن</a>";
-    static final int AUTH = 7, SMS = 8;
+    static final int AUTH = 7, SMS = 8, SAVE = 9, PICK = 10;
+    static final String BACKUP = "backup.tmp";
+    static final int MAX = 30000000;
     static volatile MainActivity visible;
     volatile boolean smsTap;
     static long lastGone;
@@ -137,6 +139,37 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int req, int res, Intent d) {
         super.onActivityResult(req, res, d);
         if (req == AUTH) authDone(res == RESULT_OK);
+        Uri u = res == RESULT_OK && d != null ? d.getData() : null;
+        if (req == SAVE) new Thread(() -> {
+            boolean ok = u != null && saveTo(u);
+            deleteFile(BACKUP);
+            js("window.androidSaved&&androidSaved(" + ok + "," + (u == null) + ")");
+        }).start();
+        if (req == PICK && u != null) new Thread(() -> js("window.androidPicked&&androidPicked('" + readFrom(u) + "')")).start();
+    }
+
+    /* ---------- فایل پشتیبان: جای ذخیره و فایل بازیابی را خود کاربر انتخاب می‌کند، پس مجوز حافظه لازم نیست ---------- */
+    void js(String code) { runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript(code, null); }); }
+
+    static void pump(java.io.InputStream i, java.io.OutputStream o) throws java.io.IOException {
+        byte[] b = new byte[16384];
+        int n, all = 0;
+        while ((n = i.read(b)) > 0) { if ((all += n) > MAX) throw new java.io.IOException("big"); o.write(b, 0, n); }
+    }
+
+    boolean saveTo(Uri u) {
+        try (java.io.InputStream i = openFileInput(BACKUP); java.io.OutputStream o = getContentResolver().openOutputStream(u, "w")) {
+            pump(i, o);
+            o.flush();
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    /** فایل خوانده‌نشدنی متن خالی می‌دهد و صفحه خطا نشان می‌دهد. */
+    String readFrom(Uri u) {
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+        try (java.io.InputStream i = getContentResolver().openInputStream(u)) { pump(i, o); } catch (Exception | OutOfMemoryError e) { return ""; }
+        return android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP);
     }
 
     /* ---------- پیامک بانک ---------- */
@@ -205,6 +238,26 @@ public class MainActivity extends Activity {
                 Intent i = new Intent(Intent.ACTION_SEND).setType(IcsProvider.XLS_TYPE).putExtra(Intent.EXTRA_STREAM, IcsProvider.XLS_URI).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 i.setClipData(ClipData.newRawUri("", IcsProvider.XLS_URI));
                 try { startActivity(Intent.createChooser(i, "فایل اکسل")); } catch (Exception ignored) {}
+            });
+        }
+
+        /** پشتیبان را جایی که کاربر انتخاب کند ذخیره می‌کند؛ نتیجه به window.androidSaved می‌رود. */
+        @JavascriptInterface
+        public void save(String name, String b64) {
+            if (name == null || !name.matches("[\\w-]{1,60}\\.hesab")) return;
+            try (java.io.FileOutputStream o = openFileOutput(BACKUP, MODE_PRIVATE)) { o.write(android.util.Base64.decode(b64, android.util.Base64.DEFAULT)); }
+            catch (Exception e) { js("window.androidSaved&&androidSaved(false,false)"); return; }
+            open(new Intent(Intent.ACTION_CREATE_DOCUMENT).putExtra(Intent.EXTRA_TITLE, name), SAVE);
+        }
+
+        /** انتخاب فایل پشتیبان؛ محتوا به window.androidPicked می‌رود. */
+        @JavascriptInterface
+        public void pick() { open(new Intent(Intent.ACTION_OPEN_DOCUMENT), PICK); }
+
+        private void open(Intent i, int req) {
+            runOnUiThread(() -> {
+                try { startActivityForResult(i.addCategory(Intent.CATEGORY_OPENABLE).setType(req == SAVE ? "application/octet-stream" : "*/*"), req); }
+                catch (Exception e) { android.widget.Toast.makeText(MainActivity.this, "برنامه‌ی «فایل‌ها» در این گوشی پیدا نشد", android.widget.Toast.LENGTH_LONG).show(); }
             });
         }
 

@@ -138,3 +138,34 @@ html:is([data-size=l],[data-size=x]) :is(.pt,.big,.ban) .bal b i{display:block;m
 [data-skin=google] #nav[data-tab=set] .add{display:none}[data-skin=night] .pal button:not(.on) i{box-shadow:0 0 0 1px var(--mut)}
 @media(max-width:350px){:is(.big,.ban) .bal b i{display:block;margin:0;line-height:1.3;letter-spacing:0}.ring{width:76px;height:76px}.tops .ring{width:60px;height:60px}.tops .ic{width:36px;height:36px}.duo button{padding-inline:12px}.skins button{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.hero::before,.sh::before,dialog::backdrop{animation:none!important}}
+
+/* ---------- نمای کامپیوتر (کلاس dk را render می‌گذارد؛ صفحه‌ی ورود مثل گوشی می‌ماند) ---------- */
+#nav .x,#nav .nb{display:none}
+.dk{--sw:236px}
+.dk[data-skin] #view{padding:0 24px 40px;padding-inline-start:calc(var(--sw) + 24px)}
+.dk .pt{padding:22px 0 8px}.dk .pt .month,.dk[data-skin=night] .pt .acts{max-width:460px}.dk .pt .month{margin-inline:auto}.dk .pt h1+.month{margin-inline:0}
+.dk .wrap{display:block;padding:0;columns:350px auto;column-gap:16px}.dk .wrap>*{break-inside:avoid;margin-block:0 16px}.dk .wrap>.day{margin-bottom:6px}
+.dk #rows,.dk aside .wrap{columns:auto}.dk .wrap>.chips{margin-inline:0;padding-inline:2px;flex-wrap:wrap}
+.pane{display:grid;grid-template-columns:minmax(0,1fr) clamp(350px,34%,560px);gap:28px;align-items:start}
+.dk .pane .wrap{columns:320px auto}.dk .pane aside .wrap{columns:auto}.dk aside .pt h1{font-size:calc(22px*var(--fn));line-height:44px}
+.dk .pt:has(h1+.month){display:flex;align-items:center;gap:32px}.dk .pt h1+.month{flex:1;margin-top:0}
+/* با ماوس کشیدن ردیف سخت است؛ همه در چند خط دیده شوند */
+.dk[data-skin] #sheet :is(.chips,.cats:not(.x)){flex-wrap:wrap;overflow:visible}
+.dk .bans{padding:8px 0 16px}
+.dk .duo,.dk .smsb{width:100%}
+/* منوی کناری */
+.dk[data-skin] #nav{inset:0 auto 0 auto;inset-inline-start:0;width:var(--sw);max-width:none;margin:0;padding:18px 14px;display:flex;flex-direction:column;gap:4px;overflow:auto;border:0;border-inline-end:1px solid var(--line);border-radius:0;box-shadow:none;background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+.dk #nav .nb{display:flex;align-items:center;gap:10px;padding:4px 8px 14px;font-size:calc(18px*var(--fn))}.dk #nav .nb span{width:46px;height:46px;border-radius:14px;background:var(--brand);display:grid;place-items:center;flex:none}.dk[data-skin=night] #nav .nb span{background:#1c2010}.dk[data-skin=night] .nb .logo{--brand:#5d7a1c}
+.dk[data-skin] #nav button:not(.nb){position:relative;inset:auto;flex:none;display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:46px;padding:0 12px;border-radius:14px;font-size:calc(15px*var(--fn));text-align:start;box-shadow:none}
+.dk[data-skin] #nav button:not(.add) svg{width:22px;height:22px;padding:0;margin:0;background:none;border-radius:0;animation:none}
+.dk[data-skin] #nav button:not(.add) span{position:static;width:auto;height:auto;opacity:1;overflow:visible;animation:none}
+.dk[data-skin] #nav .on{background:var(--t1);color:var(--ink)}.dk[data-skin] #nav .on svg{color:var(--act)}
+.dk[data-skin] #nav [data-v=list]{display:none!important}
+.dk[data-skin] #nav button.add{order:-1;justify-content:center;gap:8px;margin-bottom:10px;min-height:50px;background:var(--act);color:var(--onact)}.dk #nav .nb{order:-2}.dk #nav [data-v=set]{order:3}
+.dk[data-skin] #nav .add span{display:block;position:static;width:auto;height:auto;opacity:1}.dk[data-skin] #nav .add svg{width:22px;height:22px;margin:0;padding:0;background:none;color:inherit;box-shadow:none;border-radius:0}
+@media(hover:hover){.dk[data-skin] #nav button:not(.on):not(.add):hover,.dk .tx:hover,.dk .set:hover{background:var(--fill)}.dk .tx,.dk .set{border-radius:12px}}
+/* برگه‌ها وسط صفحه */
+.dk dialog:not(#lock){inset:0;margin:auto;height:fit-content;max-height:min(88vh,860px);border-radius:26px;box-shadow:0 24px 80px #0005}.dk dialog.full:not(#lock){min-height:min(60vh,520px)}
+.dk dialog[open]:not(#lock){animation:deskin .22s var(--ez)}@keyframes deskin{from{opacity:0;transform:scale(.96)}}
+.dk .sh{padding-top:14px}.dk .sh::before{display:none}.dk .kp{display:none}
+.dk[data-skin] #toast{inset-block-end:28px}

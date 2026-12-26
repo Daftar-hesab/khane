@@ -14,6 +14,10 @@ const skinSeg=()=>`<div class="skins">${SKINS.map(([v,l,b,c,a])=>`<button data-a
 const skinKept=()=>{try{return localStorage.getItem('hesab-khane-skin')}catch(e){return 1}};
 const skinNote=()=>saCard()+(skinKept()?'':`<section class="card"><div class="head" style="margin:0"><p style="font-weight:600">${L('ظاهر برنامه تازه شد')}<br><small style="font-weight:400">${L('پنج سبک هست؛ سبک خودتان را انتخاب کنید.')}</small></p><button data-act="skins">${L('انتخاب')}</button></div></section>`);
 
+/* ---------- نمای کامپیوتر: منو کنار صفحه، کارت‌ها چندستونه، خانه و تراکنش‌ها کنار هم ---------- */
+const DKQ=matchMedia('(min-width:1000px) and (min-height:480px)'),desk=()=>DKQ.matches,tabOf=()=>desk()&&tab==='list'?'home':tab;
+DKQ.addEventListener('change',()=>{H.classList.remove('dk');if(!$('#nav').hidden)render()});
+
 /* ---------- صفحه‌ی خانه ---------- */
 const ring=(p,w=9,n='')=>`<div class="ring"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" stroke-width="${w}"/><circle class="v" cx="40" cy="40" r="34" stroke-width="${w}" pathLength="100" stroke-dasharray="${Math.min(p,100)} 200"${p>0?'':' stroke="none"'}/></svg>${n||`<b>${fd(Math.round(p))}%</b>`}</div>`;
 function homeParts(){const a=inM(mk),l5=order([...a,...moves().filter(x=>mkey(x.date)===mk)]).slice(0,5),i=sum(a,'in'),o=sum(a,'out'),b=S.budget,p=b?o/b*100:0,s=skin(),hue=p>100?'--act:var(--out)':p>80?'--act:var(--warn)':'';
@@ -26,7 +30,7 @@ function homeParts(){const a=inM(mk),l5=order([...a,...moves().filter(x=>mkey(x.
    :s==='pay'?`<div class="rg">${ring(p)}<p>${left}</p></div>`
    :s==='night'?`<div class="sgs"><b>${fd(Math.round(p))}%</b><div aria-hidden="true">${Array.from({length:24},(_,k)=>`<i style="--n:${k}"${k<p/100*24?' class="on"':''}></i>`).join('')}</div></div><small>${left}</small>`
    :`<div class="meter"><i style="width:${Math.min(p,100)}%"></i></div><small>${left}</small>`}</section>`,
-  last:`<section class="card"><div class="head"><h2>${L('آخرین تراکنش‌ها')}</h2>${l5.length?`<button data-act="tab" data-v="list">${L('همه')}</button>`:''}</div>${l5.map(t=>anyRow(t,1)).join('')||empty('bills',L('در این ماه چیزی ثبت نشده است.'))}</section>`}}
+  last:desk()?'':`<section class="card"><div class="head"><h2>${L('آخرین تراکنش‌ها')}</h2>${l5.length?`<button data-act="tab" data-v="list">${L('همه')}</button>`:''}</div>${l5.map(t=>anyRow(t,1)).join('')||empty('bills',L('در این ماه چیزی ثبت نشده است.'))}</section>`}}
 const HOME={
 pay(h){const c=cats('out');return`<header class="pt">${month()}</header><div class="bans"><div class="ban b1">${h.bal}</div>${[['b2','in',L('درآمد ماه'),h.i],['b3','out',L('هزینه ماه'),h.o]].map(([k,t,l,v])=>`<div class="ban ${k}"><div class="bal"><span>${l}</span><b data-n="${t}">${fa(v)}</b></div></div>`).join('')}</div>
  <div class="wrap">${note()}${skinNote()}<section class="card"><div class="head"><h2>${L('چه خرجی کردید؟')}</h2></div><div class="qc">${c.slice(0,c.length>8?7:8).map(x=>`<button data-act="quick" data-v="${esc(x[0])}" style="--c:${x[2]}"><span class="ic">${ic(x[1])}</span>${esc(catName('out',x[0]))}</button>`).join('')}${c.length>8?`<button data-act="new" data-v="out" style="--c:#6f7f7b"><span class="ic">${ic('other')}</span>${L('بیشتر')}</button>`:''}</div><div class="acts"><button class="btn soft" data-act="new" data-v="in">${ic('dn')}${L('درآمد')}</button>${h.sms}</div></section>${nearRem()}${h.budget}${h.last}</div>`},
@@ -67,9 +71,9 @@ function animate(){const v=$('#view'),fresh=prevTab!==tab+skin();prevTab=tab+ski
 // برگه هنگام بستن پایین می‌رود: یک کپی بی‌اثر حرکت می‌کند تا کار برنامه منتظر نماند. کشیدن بالای برگه به پایین هم آن را می‌بندد
 function sheetMotion(){let drag=0,y0=null;const shut=D.close.bind(D);
  D.close=()=>{if(D.open&&!calm()&&D.animate){const r=D.getBoundingClientRect(),g=D.cloneNode(true),y=D.querySelector('.sb')?.scrollTop||0,v=[...D.querySelectorAll('input,textarea')].map(x=>x.value);for(const x of[g,...g.querySelectorAll('[id]')])x.removeAttribute('id');g.removeAttribute('autofocus');g.querySelectorAll('input,textarea').forEach((x,i)=>{x.value=v[i];x.disabled=true});g.classList.add('ghost');g.inert=true;g.setAttribute('aria-hidden','true');g.style.height=r.height+'px';
-   document.body.append(g);if(y)g.querySelector('.sb').scrollTop=y;const end=()=>g.remove();g.animate([{transform:`translateY(${drag}px)`},{transform:'translateY(105%)'}],{duration:260,easing:'cubic-bezier(.4,0,.9,.6)',fill:'forwards'}).onfinish=end;setTimeout(end,500)}
+   document.body.append(g);if(y)g.querySelector('.sb').scrollTop=y;const end=()=>g.remove();g.animate(desk()?[{opacity:1},{opacity:0,transform:'scale(.97)'}]:[{transform:`translateY(${drag}px)`},{transform:'translateY(105%)'}],{duration:260,easing:'cubic-bezier(.4,0,.9,.6)',fill:'forwards'}).onfinish=end;setTimeout(end,500)}
   drag=0;y0=null;D.style.transform='';shut()};
- D.addEventListener('pointerdown',e=>{if(!calm()&&e.target.closest('.sh')&&!e.target.closest('button')){y0=e.clientY;try{D.setPointerCapture(e.pointerId)}catch(x){}}});
+ D.addEventListener('pointerdown',e=>{if(!calm()&&!desk()&&e.target.closest('.sh')&&!e.target.closest('button')){y0=e.clientY;try{D.setPointerCapture(e.pointerId)}catch(x){}}});
  D.addEventListener('pointermove',e=>{if(y0!==null){drag=Math.max(0,e.clientY-y0);D.style.transform=drag?`translateY(${drag}px)`:''}});
  const up=()=>{if(y0===null)return;y0=null;if(drag>90)close();else{const d=drag;drag=0;D.style.transform='';if(d&&D.animate)D.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:300,easing:'cubic-bezier(.22,1.2,.36,1)'})}};D.addEventListener('pointerup',up);D.addEventListener('pointercancel',up);
  // دکمه‌های صفحه‌کلید عددی نباید مکان‌نما را از کادر مبلغ بگیرند

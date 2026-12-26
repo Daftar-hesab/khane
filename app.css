@@ -8,17 +8,17 @@
 @supports (height:100dvh){:root{--fh:100dvh}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{height:100%;overflow:hidden;background:var(--bg);-webkit-text-size-adjust:100%}
-body{margin:0;position:fixed;inset:0;overflow:hidden;background:var(--bg);color:var(--ink);font:400 16px/1.6 Vazirmatn,Tahoma,sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+body{margin:0;position:fixed;inset:0;overflow:hidden;background:var(--bg);color:var(--ink);font:400 calc(16px*var(--fs))/1.6 Vazirmatn,Tahoma,sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
 button,input{font:inherit;color:inherit}
 button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 button:active{opacity:.7}
 :focus-visible{outline:3px solid var(--act);outline-offset:2px}
-svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+svg.i{width:calc(22px*var(--fn));height:calc(22px*var(--fn));fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
 [hidden]{display:none!important}
 h1,h2,p{margin:0}
 /* فقط #view اسکرول می‌شود، نه خود صفحه؛ وگرنه آیفون بعد از بستن صفحه‌کلید صفحه را بالا جا می‌گذارد */
 #view{height:100%;overflow:hidden auto;overscroll-behavior:contain;padding:0 max(0px,calc(50% - 280px)) calc(112px + var(--sb))}
-small{font-size:13px;color:var(--mut)}
+small{font-size:calc(13px*var(--fs));color:var(--mut)}
 .in{color:var(--in)}.out{color:var(--out)}
 
 /* سربرگ */
@@ -26,18 +26,18 @@ small{font-size:13px;color:var(--mut)}
 .month{display:flex;align-items:center;justify-content:space-between}
 .month button{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#ffffff1a}
 .month button:disabled{opacity:.3}
-.month b{font-size:17px;font-weight:700}
+.month b{font-size:calc(17px*var(--fs));font-weight:700}
 .bal{text-align:center;margin-top:14px}
-.bal span{font-size:14px;color:#ffffffd9}
-.bal b{display:block;font-size:clamp(34px,11vw,46px);font-weight:800;line-height:1.25}
-.bal b i{font-style:normal;font-size:16px;font-weight:500;margin-inline-start:6px;color:#ffffffd9}
+.bal span{font-size:calc(14px*var(--fs));color:#ffffffd9}
+.bal b{display:block;font-size:calc(clamp(34px,11vw,46px)*var(--fn));font-weight:800;line-height:1.25}
+.bal b i{font-style:normal;font-size:calc(16px*var(--fs));font-weight:500;margin-inline-start:6px;color:#ffffffd9}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
 .duo div{background:#ffffff14;border-radius:18px;padding:10px 12px;display:flex;gap:10px;align-items:center}
 .duo svg{width:34px;height:34px;padding:8px;border-radius:11px;background:#ffffff1f}
-.duo span{display:block;font-size:13px;color:#ffffffd9;line-height:1.5}
-.duo b{display:block;font-size:16px;font-weight:700;line-height:1.4}
+.duo span{display:block;font-size:calc(13px*var(--fn));color:#ffffffd9;line-height:1.5}
+.duo b{display:block;font-size:calc(16px*var(--fn));font-weight:700;line-height:1.4}
 .pt{padding:calc(16px + var(--st)) 20px 6px}
-.pt h1{font-size:28px;font-weight:800;line-height:1.3}
+.pt h1{font-size:calc(28px*var(--fn));font-weight:800;line-height:1.3}
 .pt .month{margin-top:10px}
 .pt .month button{background:var(--fill)}
 
@@ -46,13 +46,13 @@ small{font-size:13px;color:var(--mut)}
 .hero+.wrap{margin-top:-46px}
 .card{background:var(--card);border-radius:22px;padding:16px;box-shadow:0 1px 2px #0000000a,0 8px 24px #1018280a}
 .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.head h2{font-size:17px;font-weight:700}
-.head button{color:var(--act);font-weight:600;font-size:14px;min-height:44px;margin-block:-10px;padding-inline:6px}
+.head h2{font-size:calc(17px*var(--fs));font-weight:700}
+.head button{color:var(--act);font-weight:600;font-size:calc(14px*var(--fs));min-height:44px;margin-block:-10px;padding-inline:6px}
 .meter{height:12px;border-radius:6px;background:var(--fill);overflow:hidden;margin:4px 0 8px}
 .meter i{display:block;height:100%;border-radius:6px;background:var(--act)}
 .btn:disabled{opacity:.6}
 .quick{order:-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
-.quick button{display:grid;justify-items:center;gap:6px;font-size:14px;font-weight:600;padding:4px 0}
+.quick button{display:grid;justify-items:center;gap:6px;font-size:calc(14px*var(--fs));font-weight:600;padding:4px 0}
 .quick svg{width:52px;height:52px;padding:14px;border-radius:18px;background:var(--fill)}
 
 /* ردیف تراکنش */
@@ -60,10 +60,10 @@ small{font-size:13px;color:var(--mut)}
 .tx{width:100%;display:flex;align-items:center;gap:12px;text-align:start;padding:10px 0}
 .tx+.tx,.set+.set{border-top:1px solid var(--line)}
 .tx .t{flex:1}
-.tx .t b{display:block;font-weight:700;font-size:15px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx .t b{display:block;font-weight:700;font-size:calc(15px*var(--fs));line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tx .t small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tx .m{font-weight:700;font-size:16px;white-space:nowrap;flex:none}
-.day{display:flex;justify-content:space-between;padding:4px 6px 0;font-size:14px;font-weight:600;color:var(--mut)}
+.tx .m{font-weight:700;font-size:calc(16px*var(--fs));white-space:nowrap;flex:none}
+.day{display:flex;justify-content:space-between;padding:4px 6px 0;font-size:calc(14px*var(--fs));font-weight:600;color:var(--mut)}
 .day+.card{margin-top:-6px;padding-block:6px}
 .empty{text-align:center;padding:26px 10px;color:var(--mut);display:grid;justify-items:center;gap:10px}
 .empty svg{width:56px;height:56px;padding:14px;border-radius:20px;background:var(--fill)}
@@ -74,22 +74,22 @@ small{font-size:13px;color:var(--mut)}
 .find:focus-within{outline:2px solid var(--act)}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:2px 16px}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;min-height:44px;padding:0 16px;border-radius:22px;background:var(--fill);font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:6px}
+.chip{flex:none;min-height:44px;padding:0 16px;border-radius:22px;background:var(--fill);font-weight:600;font-size:calc(15px*var(--fs));display:inline-flex;align-items:center;gap:6px}
 .chip.on{background:var(--act);color:var(--onact)}
 
 /* گزارش */
 .bar{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;padding:8px 0}
-.bar p{display:flex;justify-content:space-between;gap:8px;font-size:15px;font-weight:600}
+.bar p{display:flex;justify-content:space-between;gap:8px;font-size:calc(15px*var(--fs));font-weight:600}
 .bar p span:last-child{white-space:nowrap}
 .track{height:8px;border-radius:4px;background:var(--fill);margin-top:6px;overflow:hidden}
 .track i{display:block;height:100%;border-radius:4px;background:var(--c)}
 .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:var(--act);background:var(--fill);flex:none}
 .six{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:10px}
-.six button{display:grid;gap:6px;justify-items:center;font-size:13px;padding:6px 0;border-radius:12px;color:var(--mut)}
+.six button{display:grid;gap:6px;justify-items:center;font-size:calc(13px*var(--fn));padding:6px 0;border-radius:12px;color:var(--mut)}
 .six button.on{background:var(--fill);color:var(--ink);font-weight:700}
 .six div{height:120px;display:flex;align-items:flex-end;gap:3px}
 .six i{width:12px;border-radius:4px 4px 0 0;min-height:2px}
-.key{display:flex;gap:16px;font-size:13px;color:var(--mut)}
+.key{display:flex;gap:16px;font-size:calc(13px*var(--fs));color:var(--mut)}
 .key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--k);margin-inline-end:6px}
 
 /* تنظیمات */
@@ -101,7 +101,7 @@ small{font-size:13px;color:var(--mut)}
 
 /* نوار پایین */
 #nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + var(--sb));display:grid;grid-template-columns:repeat(5,1fr);max-width:560px;margin:auto}
-#nav button{display:grid;justify-items:center;align-content:center;gap:2px;min-height:52px;font-size:13px;font-weight:600;color:var(--mut)}
+#nav button{display:grid;justify-items:center;align-content:center;gap:2px;min-height:52px;font-size:calc(13px*var(--fn));font-weight:600;color:var(--mut)}
 #nav button.on{color:var(--act)}
 #nav .add svg{width:58px;height:58px;padding:15px;border-radius:21px;background:var(--fab);color:var(--onfab);margin-top:-26px;box-shadow:0 6px 16px #0003;stroke-width:2.6}
 
@@ -116,14 +116,14 @@ html.kb{--sb:0px}
 html.kb #view{padding-bottom:calc(60px + var(--kh))}
 @keyframes up{from{transform:translateY(40%)}}
 .sh{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 8px;flex:none}
-.sh h2{font-size:19px;font-weight:800}
+.sh h2{font-size:calc(19px*var(--fs));font-weight:800}
 .sh button{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:var(--fill)}
 .sh .gap{width:44px}
 .sb{overflow-y:auto;padding:4px 18px 16px;display:grid;gap:16px;align-content:start;flex:0 1 auto;min-height:0}
 .full .sb{flex:1 1 auto}
 .sb:last-child{padding-bottom:calc(16px + var(--sb))}
 .sf{padding:10px 18px calc(12px + var(--sb));flex:none;display:flex;gap:10px;background:var(--bg)}
-.btn{flex:1;min-height:54px;border-radius:18px;background:var(--act);color:var(--onact);font-weight:700;font-size:17px;padding:0 16px;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn{flex:1;min-height:54px;border-radius:18px;background:var(--act);color:var(--onact);font-weight:700;font-size:calc(17px*var(--fs));padding:0 16px;display:flex;align-items:center;justify-content:center;gap:8px}
 .btn.soft{background:var(--fill);color:var(--ink)}
 .btn.del{flex:0 0 58px;background:color-mix(in srgb,var(--out) 14%,var(--bg));color:var(--out)}
 .btn.bad{background:var(--out);color:#fff}
@@ -132,13 +132,13 @@ html.kb #view{padding-bottom:calc(60px + var(--kh))}
 .seg .on{background:var(--card);box-shadow:0 1px 4px #0002}
 .seg .on[data-v=out]{color:var(--out)}.seg .on[data-v=in]{color:var(--in)}
 .amt{text-align:center}
-.amt input{width:100%;border:0;background:none;outline:0;text-align:center;font-size:44px;font-weight:800;line-height:1.3;padding:0;caret-color:var(--act)}
+.amt input{width:100%;border:0;background:none;outline:0;text-align:center;font-size:calc(44px*var(--fn));font-weight:800;line-height:1.3;padding:0;caret-color:var(--act)}
 .amt input::placeholder{color:var(--mut);opacity:.45}
 .amt.bad{animation:sh .3s}
 @keyframes sh{25%{transform:translateX(8px)}75%{transform:translateX(-8px)}}
-.lb{font-size:14px;font-weight:600;color:var(--mut);margin-bottom:8px;display:block}
+.lb{font-size:calc(14px*var(--fs));font-weight:600;color:var(--mut);margin-bottom:8px;display:block}
 .cats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 4px}
-.cats button{display:grid;justify-items:center;align-content:start;gap:5px;font-size:13px;line-height:1.4;font-weight:500}
+.cats button{display:grid;justify-items:center;align-content:start;gap:5px;font-size:calc(13px*var(--fn));line-height:1.4;font-weight:500}
 .cats .ic{width:54px;height:54px;border-radius:18px}
 .cats .on{font-weight:700}
 .cats .on .ic{background:var(--c);color:#fff}
@@ -151,11 +151,11 @@ textarea{width:100%;min-height:150px;border:0;border-radius:18px;background:var(
 /* تقویم شمسی */
 .cal{background:var(--card);border-radius:22px;padding:12px}
 .cal .month button{background:var(--fill)}
-.cal .month .ttl{width:auto;padding-inline:14px;font-weight:700;font-size:17px;display:flex;align-items:center;gap:6px;background:none}
+.cal .month .ttl{width:auto;padding-inline:14px;font-weight:700;font-size:calc(17px*var(--fs));display:flex;align-items:center;gap:6px;background:none}
 .cal .month .ttl svg{width:18px}
 .grid{display:grid;grid-template-columns:repeat(7,1fr);margin-top:8px;text-align:center}
-.grid span{font-size:13px;color:var(--mut);padding:6px 0}
-.grid button{aspect-ratio:1;max-height:48px;width:100%;max-width:48px;margin:auto;border-radius:15px;font-size:17px;font-weight:500}
+.grid span{font-size:calc(13px*var(--fs));color:var(--mut);padding:6px 0}
+.grid button{aspect-ratio:1;max-height:48px;width:100%;max-width:48px;margin:auto;border-radius:15px;font-size:calc(17px*var(--fs));font-weight:500}
 .grid .fri{color:var(--out)}
 .grid .today{box-shadow:inset 0 0 0 2px var(--act);font-weight:700}
 .grid .on{background:var(--act);color:var(--onact);font-weight:800}
@@ -166,26 +166,26 @@ textarea{width:100%;min-height:150px;border:0;border-radius:18px;background:var(
 /* پیامک */
 .sms{background:var(--card);border-radius:20px;padding:12px 14px;display:grid;gap:10px}
 .sms header{display:flex;justify-content:space-between;gap:10px;align-items:center}
-.sms header b{font-size:18px}
+.sms header b{font-size:calc(18px*var(--fs))}
 .sms .chips{margin-inline:-14px;padding-inline:14px}
-.sms .chip{font-size:14px;padding-inline:12px}
+.sms .chip{font-size:calc(14px*var(--fs));padding-inline:12px}
 .sms .chip svg{width:18px;height:18px}
 .sms.dup{opacity:.55}
 
-#toast{position:fixed;inset:auto 16px calc(92px + var(--sb));z-index:9;max-width:528px;margin:auto;background:var(--ink);color:var(--bg);border-radius:18px;padding:6px 18px;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;font-size:15px;transform:translateY(200%);visibility:hidden;transition:transform .25s,visibility .25s}
+#toast{position:fixed;inset:auto 16px calc(92px + var(--sb));z-index:9;max-width:528px;margin:auto;background:var(--ink);color:var(--bg);border-radius:18px;padding:6px 18px;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;font-size:calc(15px*var(--fs));transform:translateY(200%);visibility:hidden;transition:transform .25s,visibility .25s}
 #toast.on{transform:none;visibility:visible}
 #toast button{color:var(--tb);font-weight:700;min-height:44px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* صفحه‌ی شروع */
 .gate{text-align:center;padding-top:calc(44px + var(--st));padding-bottom:84px}
-.gate .logo{border-radius:20px;display:block;margin:0 auto 14px}.gate h1{font-size:26px;font-weight:800}.gate p{color:#ffffffd9}
-.gf{display:grid;gap:14px}.gf h2{font-size:19px;font-weight:800}.gf .fld{background:var(--fill)}.gf #gM:empty{display:none}
+.gate .logo{border-radius:20px;display:block;margin:0 auto 14px}.gate h1{font-size:calc(26px*var(--fs));font-weight:800}.gate p{color:#ffffffd9}
+.gf{display:grid;gap:14px}.gf h2{font-size:calc(19px*var(--fs));font-weight:800}.gf .fld{background:var(--fill)}.gf #gM:empty{display:none}
 .lnk{color:var(--act);font-weight:600;min-height:44px;padding:0 12px}
 .sw,.ci{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;justify-items:center}
 .sw button{width:44px;height:44px;border-radius:50%}.sw .on{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink)}
 .ci .ic{width:48px;height:48px}.ci .on .ic{background:var(--c);color:#fff}.set>.ic{flex:none}
-.lk{display:grid;gap:14px;justify-items:center;text-align:center;width:min(100%,360px);padding:24px}.lk h1{font-size:24px;font-weight:800}.lk p{color:#ffffffd9}.lk .btn{width:100%;background:#fff;color:#14171f}.lk :focus-visible,.hero :focus-visible{outline-color:#fff}.lk .lnk{color:#fff}.lk #lkM{color:#ffc9c2;font-weight:600}.lk #lkM:empty{display:none}
+.lk{display:grid;gap:14px;justify-items:center;text-align:center;width:min(100%,360px);padding:24px}.lk h1{font-size:calc(24px*var(--fs));font-weight:800}.lk p{color:#ffffffd9}.lk .btn{width:100%;background:#fff;color:#14171f}.lk :focus-visible,.hero :focus-visible{outline-color:#fff}.lk .lnk{color:#fff}.lk #lkM{color:#ffc9c2;font-weight:600}.lk #lkM:empty{display:none}
 #lock{inset:0;width:100%;max-width:none;height:100%;max-height:none;border-radius:0;margin:0;background:linear-gradient(180deg,var(--brand),var(--brand2));color:#fff;animation:none;place-items:center;overflow:auto}#lock[open]{display:grid}
 html.locked #view,html.locked #nav,html.locked #toast,html.locked #sheet{visibility:hidden}
 /* زیر ساعت گوشی همیشه سبز تیره است تا نوشته‌ی سفید آن خوانا بماند */
@@ -208,10 +208,17 @@ html.dark[data-color=rose]{--brand:#7a1a3f;--brand2:#4d1129;--act:#ff9dbd;--onac
 html[data-color=teal]{--brand:#0b4a45;--brand2:#0b4a45;--act:#0b5f58;--onact:#fff;--tb:#ffc145;--bg:#f2f4f1;--fill:#e9edea;--ink:#14211f;--mut:#5d6c69;--line:#e6ebe8;--fab:#ffc145;--onfab:#2a1c00}
 html.dark[data-color=teal]{--brand:#0d3f3b;--brand2:#0d3f3b;--act:#47c2b3;--onact:#06201d;--tb:#8a5a00;--bg:#0c1211;--card:#16201e;--fill:#22302d;--ink:#eef4f2;--mut:#9bada9;--line:#22302d}
 .logo{color:var(--act)}
-.pal{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.pal button{display:grid;justify-items:center;gap:6px;padding:8px 0;font-size:13px;font-weight:600;min-height:44px}.pal i{width:38px;height:38px;border-radius:50%}.pal .on i{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink)}
+.pal{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.pal button{display:grid;justify-items:center;gap:6px;padding:8px 0;font-size:calc(13px*var(--fn));font-weight:600;min-height:44px}.pal i{width:38px;height:38px;border-radius:50%}.pal .on i{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink)}
 .steps{list-style:none;counter-reset:s;padding:0;margin:10px 0 0;display:grid;gap:12px}.steps li{counter-increment:s;display:flex;gap:10px;line-height:1.8}.steps li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:var(--fill);color:var(--act);font-weight:700;display:grid;place-items:center}.steps.dot li::before{content:"";width:8px;height:8px;margin:11px 10px 0;background:var(--act)}
 .en{font-weight:700;background:var(--fill);border-radius:7px;padding:1px 7px;white-space:nowrap}
-.rem{display:flex;align-items:center;gap:8px}.rem+.rem{border-top:1px solid var(--line)}.rem .tx{flex:1;min-width:0}.rem .t{min-width:0}.rem .t small{white-space:normal}.rem .chip{padding:0 12px;font-size:14px}
+.rem{display:flex;align-items:center;gap:8px}.rem+.rem{border-top:1px solid var(--line)}.rem .tx{flex:1;min-width:0}.rem .t{min-width:0}.rem .t small{white-space:normal}.rem .chip{padding:0 12px;font-size:calc(14px*var(--fs))}
 .seg.s3{grid-template-columns:repeat(3,1fr)}
 html[dir=rtl] .ltr{text-align:right}
-.sw,.ci{column-gap:4px}@media(max-width:350px){.ci .ic{width:43px}html[lang=en] .mons button{font-size:14px}}
+.sw,.ci{column-gap:4px}@media(max-width:350px){.ci .ic{width:43px}html[lang=en] .mons button{font-size:calc(14px*var(--fn))}}
+/* اندازه‌ی نوشته‌ها: --fs همه‌ی متن‌ها، --fn عددهای بزرگ و منوی پایین که جای کمتری دارند */
+:root{--fs:1;--fn:1}html[data-size=s]{--fs:.9;--fn:.93}html[data-size=l]{--fs:1.15;--fn:1.06}html[data-size=x]{--fs:1.3;--fn:1.1}
+/* کادر کوچک‌تر از ۱۶ پیکسل باعث می‌شود آیفون صفحه را بزرگ کند */
+html[data-size=s] :is(input,textarea):not(.amt input){font-size:16px}
+html:is([data-size=l],[data-size=x]) .tx .t :is(b,small){white-space:normal;overflow-wrap:anywhere}
+.seg.sz{grid-template-columns:repeat(4,1fr)}.sz button{display:grid;justify-items:center;align-content:end;padding:6px 0;font-size:12.5px;line-height:1.5}.sz i{font-style:normal;font-weight:800;line-height:1.2}
+html[data-size=x] .duo svg{display:none}@media(max-width:350px){.duo svg{display:none}.six button,.pal button{font-size:12px}html[lang=en] :is(.mons,.cats) button{font-size:12.5px}}

@@ -6,7 +6,7 @@ const CFG=window.FIREBASE_CONFIG,APP_URL=location.origin+location.pathname.repla
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let fbp=null,AU=null,FS=null,GEN=0,unsub=[],live=false,mem=[],fly=new Map,need=false,claimed=false;
 const rid=n=>{const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';let s='';while(s.length<n)for(const x of crypto.getRandomValues(new Uint8Array(n*2)))if(x<248&&s.length<n)s+=a[x%62];return s};
-const fb=()=>fbp=fbp||new Promise((ok,no)=>{const s=document.createElement('script');s.src='firebase.js?v=14';s.onload=()=>{try{const x=FB.start(CFG);AU=x.auth;FS=x.fs;FB.emu?.(AU,FS);const u=FB.onAuthStateChanged(AU,()=>{u();ok()})}catch(e){no(e)}};s.onerror=()=>{fbp=null;no({code:'unavailable'})};document.head.append(s)});
+const fb=()=>fbp=fbp||new Promise((ok,no)=>{const s=document.createElement('script');s.src='firebase.js?v=16';s.onload=()=>{try{const x=FB.start(CFG);AU=x.auth;FS=x.fs;FB.emu?.(AU,FS);const u=FB.onAuthStateChanged(AU,()=>{u();ok()})}catch(e){no(e)}};s.onerror=()=>{fbp=null;no({code:'unavailable'})};document.head.append(s)});
 const wait=(p,ms=25000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),ms))]);
 const at=(...p)=>FB.doc(FS,'homes',...p);
 const mine=()=>C&&S.members.find(m=>m.uid===C.uid);
@@ -54,7 +54,7 @@ function catsOn(h,g){catsSrv=S.cats||null;return new Promise(ok=>{unsub.push(FB.
   try{const v=goodCats(JSON.parse(s.data().v));if(v){S.cats=v;if(!s.metadata.hasPendingWrites)catsSrv=v;save();soft()}}catch(e){}if(!s.metadata.fromCache){catsOff=false;ok()}},e=>{if(g===GEN)catsOff=e.code==='permission-denied';ok()}))})}
 function catsHelp(){open(top_('دسته‌ها')+`<div class="sb"><p style="font-weight:600">یک کار یک‌باره مانده است.</p><p>${C.owner?'برای ذخیره‌ی دسته‌ها باید متن تازه‌ی Rules در Firebase گذاشته شود. بعد از آن «دوباره امتحان کن» را بزنید.':'برای تغییر دسته‌ها، سازنده‌ی حساب خانه باید تنظیمات Firebase را به‌روز کند.'}</p><p class="out" id="cH" role="alert"></p></div><div class="sf"><button class="btn" data-act="catsTry">دوباره امتحان کن</button></div>`)}
 A.catsTry=async(d,b)=>{b.disabled=true;await Promise.race([catsOn(C.hid,GEN),new Promise(r=>setTimeout(r,12000))]);if(!C||!D.open)return;if(catsOff){b.disabled=false;$('#cH').textContent='هنوز فعال نشده. اگر همین الان Rules را عوض کرده‌اید، یک دقیقه‌ی دیگر امتحان کنید.'}else A.cats({})};
-function leave(){catsOff=false;stop();C=null;fly.clear();mem=[];claimed=false;LS.set(CK,null);S=loadLocal();mk=mkey(today());fu='';if(D.open)close()}
+function leave(){catsOff=false;stop();C=null;fly.clear();mem=[];claimed=false;LS.set(CK,null);LS.set(LK,null);lockClear();S=loadLocal();mk=mkey(today());fu='';if(D.open)close()}
 function gone(){leave();gate('home','دسترسی شما به آن خانه قطع شده است.')}
 
 /* ---------- ورود، ساختن و پیوستن ---------- */
@@ -82,7 +82,7 @@ let G={scr:'wait',name:'',email:'',code:''};
 const gated=()=>CFG&&(!C||need);
 function gate(scr,msg=''){G.scr=scr;const j=scr==='join',n=j||scr==='signup',mail=AU?.currentUser?.email||'';$('#nav').hidden=true;top0();
  const m=`<p id="gM" class="out" role="alert">${esc(msg)}</p>`,ltr='dir="ltr" style="text-align:right" autocapitalize="none"';
- $('#view').innerHTML=`<header class="hero gate"><img src="icon.svg" alt="" width="76" height="76"><h1>حساب خانه</h1><p>درآمد و هزینه‌ی خانه، با هم</p></header><div class="wrap">`+
+ $('#view').innerHTML=`<header class="hero gate">${LOGO(76)}<h1>حساب خانه</h1><p>درآمد و هزینه‌ی خانه، با هم</p></header><div class="wrap">`+
  (scr==='wait'?`<section class="card gf"><p style="text-align:center">${msg?'':'چند لحظه صبر کنید…'}</p>${msg?m+'<button class="btn" data-act="gRetry">دوباره امتحان کن</button>':''}</section>`
  :scr==='home'?`<form class="card gf" onsubmit="return false"><h2>خانه‌ی شما</h2>${m}${fld('users','gN','نام شما',`maxlength="30" autocomplete="name" value="${esc(G.name)}"`)}<button class="btn" data-act="gMake">ساختن حساب خانه</button><small>فقط یک نفر از خانه این را بزند و بقیه را دعوت کند.</small></form>
   <form class="card gf" onsubmit="return false"><h2>کد دعوت دارم</h2><textarea id="gC" style="min-height:84px;background:var(--fill)" aria-label="کد دعوت" placeholder="پیام دعوت یا خود کد را این‌جا بچسبانید">${esc(G.code)}</textarea><button class="btn soft" data-act="gJoin">پیوستن به خانه</button></form>
@@ -127,5 +127,5 @@ Object.assign(A,{
 function status(){const w=waiting();open(top_('حساب مشترک خانه')+`<div class="sb"><p class="${live&&!w?'in':''}" style="font-weight:600">${live&&!w?'وصل و هماهنگ است.':w?fd(w)+' تغییر در انتظار اینترنت است.':'در حال وصل شدن…'}</p>
  ${C.owner?`<button class="btn" data-act="invite">${ic('user')}دعوت عضو</button>`:'<small>برای دعوت عضو تازه، از سازنده‌ی حساب خانه بخواهید.</small>'}<p id="stM" class="out" role="alert"></p><button class="btn soft" data-act="logout">خروج از حساب</button></div>`)}
 
-if(CFG){if(C){render();fb().then(()=>{if(!C)return;if(AU.currentUser?.uid===C.uid)return listen();need=true;if(D.open)close();gate('login')}).catch(e=>console.error(e))}else begin();
+if(CFG){if(C){render();fb().then(()=>{if(!C)return;if(AU.currentUser?.uid===C.uid)return listen();need=true;lockClear();if(D.open)close();gate('login')}).catch(e=>console.error(e))}else begin();
  addEventListener('online',()=>{if(!C&&G.scr==='wait')begin();else if(C&&!live&&!need)fb().then(()=>AU.currentUser?.uid===C?.uid&&listen()).catch(()=>{})});addEventListener('offline',soft)}

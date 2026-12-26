@@ -1,11 +1,17 @@
 package ir.hesab.khane;
 
 import android.app.Activity;
+import android.app.KeyguardManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
+import android.graphics.Color;
+import android.hardware.biometrics.BiometricManager;
+import android.hardware.biometrics.BiometricPrompt;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceError;
@@ -21,9 +27,10 @@ import java.util.concurrent.TimeUnit;
 public class MainActivity extends Activity {
     static final String HOST = "daftar-hesab.github.io", PATH = "/khane/", APP = "https://" + HOST + PATH;
     static final String OFFLINE = "<!doctype html><html lang=fa dir=rtl><meta name=viewport content='width=device-width'>"
-            + "<body style='margin:0;height:100vh;display:grid;place-content:center;gap:20px;text-align:center;padding:24px;box-sizing:border-box;background:#0b4a45;color:#fff;font:18px/1.8 sans-serif'>"
+            + "<body style='margin:0;height:100vh;display:grid;place-content:center;gap:20px;text-align:center;padding:24px;box-sizing:border-box;background:#2456e0;color:#fff;font:18px/1.8 sans-serif'>"
             + "<div>برنامه باز نشد.<br>اینترنت را وصل کنید و دوباره بزنید.</div>"
-            + "<a href='" + APP + "' style='background:#ffc145;color:#2a1c00;padding:12px;border-radius:16px;text-decoration:none;font-weight:bold'>دوباره امتحان کن</a>";
+            + "<a href='" + APP + "' style='background:#fff;color:#14171f;padding:12px;border-radius:16px;text-decoration:none;font-weight:bold'>دوباره امتحان کن</a>";
+    static final int AUTH = 7;
     static long lastGone;
     WebView web;
 
@@ -35,7 +42,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         web = new WebView(this);
-        web.setBackgroundColor(0xFF0B4A45);
+        web.setBackgroundColor(0xFF2456E0);
         setContentView(web);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -81,6 +88,32 @@ public class MainActivity extends Activity {
         });
     }
 
+    void authDone(boolean ok) { web.evaluateJavascript("window.androidAuth&&androidAuth(" + ok + ")", null); }
+
+    void askAuth() {
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                new BiometricPrompt.Builder(this).setTitle("حساب خانه").setSubtitle("برای باز کردن برنامه تأیید کنید")
+                        .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+                        .build().authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
+                            @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) { authDone(true); }
+                            @Override public void onAuthenticationError(int c, CharSequence m) { authDone(false); }
+                        });
+            } else {
+                Intent i = ((KeyguardManager) getSystemService(KEYGUARD_SERVICE)).createConfirmDeviceCredentialIntent("حساب خانه", "برای باز کردن برنامه تأیید کنید");
+                if (i == null) authDone(false); else startActivityForResult(i, AUTH);
+            }
+        } catch (Exception e) {
+            authDone(false);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent d) {
+        super.onActivityResult(req, res, d);
+        if (req == AUTH) authDone(res == RESULT_OK);
+    }
+
     ClipboardManager clip() { return (ClipboardManager) getSystemService(CLIPBOARD_SERVICE); }
 
     class Bridge {
@@ -97,6 +130,24 @@ public class MainActivity extends Activity {
             });
             runOnUiThread(f);
             try { return f.get(3, TimeUnit.SECONDS); } catch (Exception e) { return ""; }
+        }
+
+        /** رنگ نوار بالا و پایین گوشی با رنگ برنامه یکی شود. */
+        @JavascriptInterface
+        public void bar(String c) {
+            if (c == null || !c.matches("#[0-9a-fA-F]{6}")) return;
+            runOnUiThread(() -> { getWindow().setStatusBarColor(Color.parseColor(c)); getWindow().setNavigationBarColor(Color.parseColor(c)); });
+        }
+
+        @JavascriptInterface
+        public boolean canAuth() {
+            return ((KeyguardManager) getSystemService(KEYGUARD_SERVICE)).isDeviceSecure();
+        }
+
+        /** چهره، اثر انگشت یا رمز خود گوشی؛ نتیجه به window.androidAuth می‌رود. */
+        @JavascriptInterface
+        public void auth() {
+            runOnUiThread(MainActivity.this::askAuth);
         }
 
         @JavascriptInterface

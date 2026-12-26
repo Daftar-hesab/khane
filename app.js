@@ -1,7 +1,7 @@
 'use strict';
 // نسخه‌ی اندروید (APK): کپی، چسباندن، ارسال و دکمه‌ی برگشت گوشی از راه پوسته‌ی android/ انجام می‌شود
 if(window.AndroidBridge){const B=window.AndroidBridge;try{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{B.copy(t)},readText:async()=>B.paste()}});Object.defineProperty(navigator,'share',{configurable:true,value:async d=>{B.share(d.text||'')}})}catch(e){}}
-window.androidBack=()=>{if(D.open){const b=D.querySelector('.sh button[data-act]:not([data-act=close])');b?b.click():close();return'handled'}if(!$('#nav').hidden&&tab!=='home'){tab='home';render();scrollTo(0,0);return'handled'}if(typeof G!=='undefined'&&['signup','join'].includes(G.scr)&&$('#gP')){keep();gate('login');return'handled'}return'exit'};
+window.androidBack=()=>{if(D.open){const b=D.querySelector('.sh button[data-act]:not([data-act=close])');b?b.click():close();return'handled'}if(!$('#nav').hidden&&tab!=='home'){tab='home';render();top0();return'handled'}if(typeof G!=='undefined'&&['signup','join'].includes(G.scr)&&$('#gP')){keep();gate('login');return'handled'}return'exit'};
 /* ---------- دسته‌ها ---------- */
 const CATS={
  out:[['خوراک و خواربار','food','#d9622b'],['اجاره و مسکن','rent','#2f6fb5'],['قبوض','bills','#a67c00'],['حمل‌ونقل','bus','#0f8494'],['بچه‌ها و مدرسه','school','#7a58c1'],['سلامت و دارو','health','#cf3f55'],['لباس و خرید','shirt','#c2478f'],['مهمانی و تفریح','party','#5a8f1f'],['تعمیرات خانه','wrench','#7d6a5b'],['اقساط و وام','bank','#4a5fc1'],['سایر','other','#6f7f7b']],
@@ -109,8 +109,9 @@ function render(){if(window.FIREBASE_CONFIG&&(!C||need))return;$('#nav').hidden=
 const D=$('#sheet');let F=null,P=null,SMS=[];
 const top_=(t,back)=>`<div class="sh">${back?`<button data-act="${back}" aria-label="بازگشت">${ic('right')}</button>`:'<span class="gap"></span>'}<h2>${t}</h2><button data-act="close" aria-label="بستن">${ic('x')}</button></div>`;
 const open=(h,full)=>{D.className=full?'full':'';D.innerHTML=h;if(!D.open){$('#toast').classList.remove('on');D.showModal()}};
-const close=()=>D.close();
-D.addEventListener('close',()=>{if(D.open)return;D.innerHTML='';F=P=null;SMS=[]});
+const top0=()=>{$('#view').scrollTop=0};
+const close=()=>{if(D.contains(document.activeElement))document.activeElement.blur();D.close()};
+D.addEventListener('close',()=>{settle();if(D.open)return;D.innerHTML='';F=P=null;SMS=[]});
 D.addEventListener('click',e=>{if(e.target===D&&e.clientY<D.getBoundingClientRect().top)close()});
 
 function form(){const c=CATS[F.type];
@@ -146,7 +147,7 @@ function smsList(){const n=SMS.filter(s=>!s.dup).length;$('#smsL').innerHTML=SMS
 
 /* ---------- رویدادها ---------- */
 const A={
- tab(d){tab=d.v;q='';render();scrollTo(0,0)},
+ tab(d){tab=d.v;q='';render();top0()},
  mon(d){mk+=+d.d;render()},goto(d){mk=+d.v;render()},
  ft(d){ft=d.v;render()},fu(d){fu=fu===d.v?'':d.v;render()},
  undo(){undo?.();undo=null;$('#toast').classList.remove('on')},
@@ -192,8 +193,12 @@ function kbd(){if(!VV)return;const h=ROOT.clientHeight,on=VV.scale<1.05&&h-VV.he
  if(on){st.setProperty('--kb',Math.max(0,h-VV.height-VV.offsetTop)+'px');st.setProperty('--vh',VV.height+'px');st.setProperty('--kh',h-VV.height+'px')}else for(const p of['--kb','--vh','--kh'])st.removeProperty(p)}
 function reveal(){const e=document.activeElement;if(!VV||VV.scale>=1.05||!e?.matches('input,textarea'))return;const box=e.closest('.sb'),r=(e.closest('.fld')||e).getBoundingClientRect(),c=box?.getBoundingClientRect(),
  top=(c?c.top:VV.offsetTop)+8,end=(c?c.bottom:VV.offsetTop+VV.height)-8;if(r.top>=top&&r.bottom<=end)return;
- const d=r.top-top-Math.max(0,(end-top-r.height)*.35);(box||window).scrollBy(0,d)}
-if(VV){VV.addEventListener('resize',()=>{kbd();reveal()});VV.addEventListener('scroll',kbd);
+ const d=r.top-top-Math.max(0,(end-top-r.height)*.35);(box||$('#view')).scrollBy(0,d)}
+// صفحه‌کلید بسته شد: خود صفحه هیچ‌وقت نباید جابه‌جا بماند (آیفون گاهی آن را بالا نگه می‌دارد)
+function home0(){if(!VV||VV.scale>=1.05||document.activeElement?.matches('input,textarea'))return;kbd();if(ROOT.classList.contains('kb'))return;
+ if(scrollY||VV.offsetTop>1){ROOT.style.height='calc(100% + 2px)';ROOT.style.overflow='auto';window.scrollTo(0,1);window.scrollTo(0,0);ROOT.style.height=ROOT.style.overflow=''}}
+function settle(){for(const t of[0,120,400,900])setTimeout(home0,t)}
+if(VV){VV.addEventListener('resize',()=>{kbd();reveal();settle()});document.addEventListener('focusout',settle);VV.addEventListener('scroll',kbd);
  document.addEventListener('focusin',()=>{for(const t of[60,350,700])setTimeout(()=>{kbd();reveal()},t)});document.addEventListener('input',reveal)}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'){const f=e.target.closest('.gf'),q=f&&[...f.querySelectorAll('input')],nx=q&&q[q.indexOf(e.target)+1];if(nx){e.preventDefault();nx.focus();return}const a={amt:'save',desc:'save',bud:'budS',mn:'memS',gE:'gGo',gP:'gGo',gR:'gGo',cN:'claimN'}[e.target.id];if(a){e.preventDefault();A[a]()}else if(e.target.id==='q')e.target.blur()}});
 if(!window.FIREBASE_CONFIG)render();

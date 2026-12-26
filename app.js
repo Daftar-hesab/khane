@@ -1,115 +1,178 @@
+'use strict';
 {
-const CATS={out:['خوراک و خواربار','اجاره و مسکن','قبوض','حمل‌ونقل','بچه‌ها و مدرسه','سلامت و دارو','لباس و خرید','مهمانی و تفریح','تعمیرات خانه','اقساط و وام','سایر'],in:['حقوق','کار آزاد','اجاره دریافتی','هدیه','یارانه','سایر']};
-const $=i=>document.getElementById(i);
+/* ---------- دسته‌ها ---------- */
+const CATS={
+ out:[['خوراک و خواربار','food','#d9622b'],['اجاره و مسکن','rent','#2f6fb5'],['قبوض','bills','#a67c00'],['حمل‌ونقل','bus','#0f8494'],['بچه‌ها و مدرسه','school','#7a58c1'],['سلامت و دارو','health','#cf3f55'],['لباس و خرید','shirt','#c2478f'],['مهمانی و تفریح','party','#5a8f1f'],['تعمیرات خانه','wrench','#7d6a5b'],['اقساط و وام','bank','#4a5fc1'],['سایر','other','#6f7f7b']],
+ in:[['حقوق','salary','#0f8a5f'],['کار آزاد','work','#0f8494'],['اجاره دریافتی','key','#a67c00'],['هدیه','gift','#c2478f'],['یارانه','coins','#4a5fc1'],['سایر','other','#6f7f7b']]};
+const catOf=(t,n)=>CATS[t].find(c=>c[0]===n)||[n,'other','#6f7f7b'];
+
+/* ---------- ابزار ---------- */
+const $=s=>document.querySelector(s);
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 const fa=n=>Math.round(n).toLocaleString('fa-IR');
-const toEn=s=>String(s).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d]/g,'');
+const fd=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+const digits=s=>String(s).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const num=s=>+digits(s).replace(/\D/g,'').slice(0,12)||0;
 const pad=n=>String(n).padStart(2,'0');
-const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
-const jm=new Intl.DateTimeFormat('en-u-ca-persian',{year:'numeric',month:'numeric'});
-const mkey=s=>{const p=jm.formatToParts(parse(s));return p.find(x=>x.type==='year').value+'-'+pad(p.find(x=>x.type==='month').value)};
-const mn={};
-const mname=k=>{if(mn[k])return mn[k];const d=new Date();for(let i=0;i<800;i++){const t=new Date(d.getFullYear(),d.getMonth(),d.getDate()-i*15);if(mkey(iso(t))===k)return mn[k]=t.toLocaleDateString('fa-IR-u-ca-persian',{year:'numeric',month:'long'})}return k};
-const fd=s=>parse(s).toLocaleDateString('fa-IR-u-ca-persian',{year:'numeric',month:'long',day:'numeric'});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const sg=(s,n)=>'\u2066'+s+fa(Math.abs(n))+'\u2069'; // علامت همیشه سمت چپ عدد
+const signed=n=>sg(n<0?'−':'',n);
+const sum=(a,t)=>a.reduce((s,x)=>x.type===t?s+x.a:s,0);
 
-const K='hesab-khane-v1';
-let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
-if(!S||!Array.isArray(S.tx))S={tx:[],members:[{id:1,name:'من'}],budget:0,lastBy:1};
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){toast('ذخیره نشد! حافظه‌ی مرورگر در دسترس نیست')}};
-let sel=null,last=null,tt;
-const curM=()=>mkey(iso(new Date()));
-const who=id=>S.members.find(m=>m.id===id)?.name||'عضو حذف‌شده';
-const toast=(m,u)=>{$('tm').textContent=m;last=u||null;$('undo').style.display=u?'':'none';$('toast').style.display='flex';clearTimeout(tt);tt=setTimeout(()=>$('toast').style.display='none',6000)};
-const snap=()=>JSON.stringify(S);
-const change=fn=>{const prev=snap();fn();save();render();return()=>{S=JSON.parse(prev);save();render()}};
-
-const fillCats=()=>{const t=document.querySelector('[name=type]:checked').value;$('cat').innerHTML=CATS[t].map(c=>`<option>${c}</option>`).join('')};
-const bars=(arr,el,empty)=>{const mx=arr[0]?.[1]||1;$(el).innerHTML=arr.length?arr.map(([c,v])=>`<div class="cat"><span>${esc(c)}</span><div class="bar" style="width:${v/mx*100}%"></div><span>${fa(v)}</span></div>`).join(''):`<p class="empty">${empty}</p>`};
-
-function render(){
- const TX=S.tx,cur=curM();if(!sel)sel=cur;
- const months=[...new Set([cur,...TX.map(t=>mkey(t.date))])].sort().reverse();
- if(sel!=='all'&&!months.includes(sel))sel=cur;
- $('fm').innerHTML='<option value="all">همه ماه‌ها</option>'+months.map(m=>`<option value="${m}">${mname(m)}</option>`).join('');$('fm').value=sel;
- const opts=S.members.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('');
- const fu=$('fu').value;$('fu').innerHTML='<option value="">همه اعضا</option>'+opts;$('fu').value=fu;
- $('by').innerHTML=opts;$('by').value=S.members.some(m=>m.id===S.lastBy)?S.lastBy:S.members[0].id;
- const bal=TX.reduce((s,t)=>s+(t.type==='in'?t.a:-t.a),0);
- const cm=TX.filter(t=>mkey(t.date)===cur),outs=cm.filter(t=>t.type==='out');
- const mi=cm.filter(t=>t.type==='in').reduce((s,t)=>s+t.a,0),mo=outs.reduce((s,t)=>s+t.a,0);
- $('bal').textContent=fa(bal)+' تومان';$('bal').style.color=bal<0?'var(--red)':'';
- $('mIn').textContent=fa(mi);$('mOut').textContent=fa(mo);
- $('sub').textContent=mname(cur)+' · '+(mi-mo>=0?'پس‌انداز این ماه: '+fa(mi-mo)+' تومان':'این ماه '+fa(mo-mi)+' تومان بیشتر از درآمد خرج شده');
- const b=S.budget||0;if(document.activeElement!==$('budget'))$('budget').value=b?fa(b):'';
- const p=b?mo/b*100:0;$('mt').style.width=Math.min(p,100)+'%';$('mt').style.background=p>100?'var(--red)':p>80?'var(--amber)':'var(--green)';
- $('budTxt').textContent=b?(p>100?'از بودجه '+fa(mo-b)+' تومان فراتر رفته‌اید':fa(b-mo)+' تومان از بودجه باقی مانده ('+fa(p)+'٪ مصرف شده)'):'یک سقف ماهانه برای خانه تعیین کنید.';
- const g=k=>{const o={};outs.forEach(t=>o[k(t)]=(o[k(t)]||0)+t.a);return Object.entries(o).sort((a,b)=>b[1]-a[1])};
- bars(g(t=>t.cat),'cats','هنوز هزینه‌ای در این ماه ثبت نشده.');
- bars(g(t=>who(t.by)),'mem','هنوز هزینه‌ای ثبت نشده.');
- const q=$('q').value.trim(),ft=$('ft').value,u=+$('fu').value;
- const L=TX.filter(t=>(sel==='all'||mkey(t.date)===sel)&&(!ft||t.type===ft)&&(!u||t.by===u)&&(!q||((t.desc||'')+' '+t.cat).includes(q))).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
- $('list').innerHTML=L.length?L.map(t=>`<li><div>${esc(t.desc||t.cat)}<small>${esc(t.cat)} · ${fd(t.date)} · ${esc(who(t.by))}</small></div><span class="a ${t.type}">${t.type==='in'?'+':'−'}${fa(t.a)}</span><button data-id="${t.id}" aria-label="حذف">×</button></li>`).join(''):'<li class="empty" style="display:block">تراکنشی پیدا نشد.</li>';
- $('ul').innerHTML=S.members.map(m=>`<li><div>${esc(m.name)}</div><button class="ed" data-e="${m.id}" aria-label="تغییر نام" style="width:auto;font-size:14px">تغییر نام</button>${S.members.length>1?`<button data-u="${m.id}" aria-label="حذف">×</button>`:'<span></span>'}</li>`).join('');
-}
-
-document.querySelectorAll('[name=type]').forEach(r=>r.addEventListener('change',fillCats));
-const numIn=e=>{const v=toEn(e.target.value);e.target.value=v?fa(+v):''};
-$('amt').addEventListener('input',numIn);
-$('budget').addEventListener('input',e=>{numIn(e);S.budget=+toEn(e.target.value)||0;save();render()});
-$('f').addEventListener('submit',e=>{e.preventDefault();const a=+toEn($('amt').value);if(!a){$('amt').focus();return}
- const t={id:Date.now(),type:document.querySelector('[name=type]:checked').value,a,cat:$('cat').value,date:$('date').value,desc:$('desc').value.trim(),by:+$('by').value};
- const u=change(()=>{S.tx.push(t);S.lastBy=t.by});sel=mkey(t.date);render();toast('تراکنش ثبت شد',u);$('amt').value='';$('desc').value=''});
-$('list').addEventListener('click',e=>{const id=+e.target.dataset.id;if(!id)return;toast('تراکنش حذف شد',change(()=>S.tx=S.tx.filter(t=>t.id!==id)))});
-$('uf').addEventListener('submit',e=>{e.preventDefault();const n=$('uName').value.trim().slice(0,30);if(!n)return;
- change(()=>S.members.push({id:Date.now(),name:n}));$('uName').value='';toast('عضو اضافه شد')});
-$('ul').addEventListener('click',e=>{
- const ed=+e.target.dataset.e;if(ed){const li=e.target.closest('li'),m=S.members.find(x=>x.id===ed);
-  li.firstElementChild.innerHTML=`<input value="${esc(m.name)}" aria-label="نام">`;const inp=li.querySelector('input');inp.focus();
-  const done=()=>{const n=inp.value.trim().slice(0,30);if(n&&n!==m.name)change(()=>S.members.find(x=>x.id===ed).name=n);else render()};
-  inp.addEventListener('blur',done);inp.addEventListener('keydown',k=>k.key==='Enter'&&inp.blur());return}
- const id=+e.target.dataset.u;if(!id)return;
- if(e.target.dataset.sure!=='1'){e.target.dataset.sure='1';e.target.textContent='حذف؟';e.target.style.width='auto';return}
- toast('عضو حذف شد (تراکنش‌هایش می‌ماند)',change(()=>S.members=S.members.filter(m=>m.id!==id)))});
-$('undo').addEventListener('click',()=>{last?.();last=null;$('toast').style.display='none'});
-$('q').addEventListener('input',render);$('ft').addEventListener('change',render);$('fu').addEventListener('change',render);
-$('fm').addEventListener('change',e=>{sel=e.target.value;render()});
-$('cp').addEventListener('click',async()=>{const txt=snap();try{await navigator.clipboard.writeText(txt);toast('پشتیبان کپی شد؛ آن را جایی بفرستید')}catch(e){$('imt').style.display='block';$('imt').value=txt;$('imt').select();toast('متن را از کادر کپی کنید')}});
-$('im').addEventListener('click',()=>{const t=$('imt');if(t.style.display!=='block'){t.style.display='block';t.value='';t.focus();return}
- try{const d=JSON.parse(t.value);if(!Array.isArray(d.tx)||!Array.isArray(d.members)||!d.members.length)throw 0;const u=change(()=>S=d);t.style.display='none';toast('بازیابی انجام شد',u)}catch(e){toast('متن پشتیبان معتبر نیست')}});
-// ---------- پیامک بانک ----------
-const j2g=(jy,jm,jd)=>{jy+=1595;let days=-355668+365*jy+Math.floor(jy/33)*8+Math.floor((jy%33+3)/4)+jd+(jm<7?(jm-1)*31:(jm-7)*30+186);
+/* ---------- تاریخ شمسی (در حافظه تاریخ به شکل میلادی YYYY-MM-DD می‌ماند) ---------- */
+const MON=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+const WD=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'];
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>iso(new Date());
+const plus=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return iso(new Date(y,m-1,d+n))};
+const wday=s=>{const[y,m,d]=s.split('-').map(Number);return(new Date(y,m-1,d).getDay()+1)%7};
+function g2j(s){let[gy,gm,gd]=s.split('-').map(Number);const g=[0,31,59,90,120,151,181,212,243,273,304,334],g2=gm>2?gy+1:gy;
+ let days=355666+365*gy+Math.floor((g2+3)/4)-Math.floor((g2+99)/100)+Math.floor((g2+399)/400)+gd+g[gm-1];
+ let jy=-1595+33*Math.floor(days/12053);days%=12053;jy+=4*Math.floor(days/1461);days%=1461;
+ if(days>365){jy+=Math.floor((days-1)/365);days=(days-1)%365}
+ return days<186?[jy,1+Math.floor(days/31),1+days%31]:[jy,7+Math.floor((days-186)/30),1+(days-186)%30]}
+function j2g(jy,jm,jd){jy+=1595;let days=-355668+365*jy+Math.floor(jy/33)*8+Math.floor((jy%33+3)/4)+jd+(jm<7?(jm-1)*31:(jm-7)*30+186);
  let gy=400*Math.floor(days/146097);days%=146097;if(days>36524){gy+=100*Math.floor(--days/36524);days%=36524;if(days>=365)days++}
  gy+=4*Math.floor(days/1461);days%=1461;if(days>365){gy+=Math.floor((days-1)/365);days=(days-1)%365}
  let gd=days+1;const ml=[0,31,(gy%4===0&&gy%100!==0)||gy%400===0?29:28,31,30,31,30,31,31,30,31,30,31];let gm=1;while(gm<13&&gd>ml[gm]){gd-=ml[gm];gm++}
- return gy+'-'+pad(gm)+'-'+pad(gd)};
-const digits=s=>s.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٬،]/g,',');
-function parseSms(raw){
- const txt=digits(raw),out=[],re=/(1[34]\d\d)[\/.\-](\d{1,2})[\/.\-](\d{1,2})/g;let m,from=0;
- const chunks=[];while(m=re.exec(txt)){chunks.push({body:txt.slice(from,m.index),y:+m[1],mo:+m[2],d:+m[3]});from=re.lastIndex}
- for(const c of chunks){
-  const b=c.body,type=/برداشت|پرید|کسر|خرید|انتقال از/.test(b)?'out':/واریز|نشست|افزایش|انتقال به حساب شما/.test(b)?'in':null;if(!type)continue;
-  const lines=b.split(/\n/).filter(l=>!/موجودی|مانده|رند شد/.test(l)).join('\n');
-  const am=/(\d[\d,]{2,})\s*ریال/.exec(lines)||/(?:مبلغ|مبلغ:)\s*(\d[\d,]{2,})/.exec(lines);if(!am)continue;
-  const rial=+am[1].replace(/,/g,'');if(!rial)continue;
-  const tm=[...b.matchAll(/(\d{1,2}):(\d{2})/g)].pop(),time=tm?pad(tm[1])+':'+tm[2]:'';
-  const bank=(b.trim().split('\n')[0]||'').trim().slice(0,20),title=(b.match(/(برداشت[^\n]*|واریز[^\n]*|خرید[^\n]*)/)||[''])[0].trim().slice(0,40);
-  const date=j2g(c.y,c.mo,c.d),key=date+'|'+time+'|'+rial+'|'+type;
-  out.push({type,a:Math.round(rial/10),date,time,key,desc:[bank,title,time].filter(Boolean).join(' · '),dup:S.tx.some(t=>t.sms===key)});
- }
- return out}
-let SMS=[];
-const smsRender=()=>{const opts=t=>CATS[t].map(c=>`<option${c==='سایر'?' selected':''}>${c}</option>`).join('');
- $('smsL').innerHTML=SMS.length?SMS.map((s,i)=>`<div class="sr${s.dup?' dup':''}"><b class="${s.type}">${s.type==='in'?'+':'−'}${fa(s.a)} تومان</b>${s.dup?'<span>قبلاً ثبت شده</span>':`<select data-i="${i}" aria-label="دسته">${opts(s.type)}</select>`}<small>${fd(s.date)} · ${esc(s.desc)}</small></div>`).join(''):($('smsT').value.trim()?'<p class="empty">پیامک برداشت یا واریزی پیدا نشد.</p>':'');
- $('smsOk').hidden=!SMS.some(s=>!s.dup)};
-$('smsB').addEventListener('click',async()=>{$('smsP').hidden=false;$('smsT').focus();try{const c=await navigator.clipboard.readText();if(c&&/ریال/.test(c)){$('smsT').value=c;SMS=parseSms(c);smsRender()}}catch(e){}});
-$('smsT').addEventListener('input',()=>{SMS=parseSms($('smsT').value);smsRender()});
-$('smsL').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null)SMS[i].cat=e.target.value});
-$('smsX').addEventListener('click',()=>{$('smsP').hidden=true;$('smsT').value='';SMS=[];smsRender()});
-$('smsOk').addEventListener('click',()=>{const by=+$('by').value,add=SMS.filter(s=>!s.dup);let id=Date.now();
- const u=change(()=>add.forEach(s=>S.tx.push({id:id++,type:s.type,a:s.a,cat:s.cat||'سایر',date:s.date,desc:s.desc,by,sms:s.key})));
- sel=mkey(add[0].date);render();toast(fa(add.length)+' تراکنش از پیامک ثبت شد',u);$('smsX').click()});
+ return gy+'-'+pad(gm)+'-'+pad(gd)}
+const mlen=(y,m)=>m<7?31:m<12?30:g2j(j2g(y,12,30))[1]===12?30:29;
+const mkey=s=>{const j=g2j(s);return j[0]*12+j[1]-1};
+const mname=k=>MON[k%12]+' '+fd(Math.floor(k/12));
+const dname=s=>{const j=g2j(s);return fd(j[2])+' '+MON[j[1]-1]+(j[0]===g2j(today())[0]?'':' '+fd(j[0]))};
+const dfull=s=>{const j=g2j(s),r=s===today()?'امروز، ':s===plus(today(),-1)?'دیروز، ':WD[wday(s)]+' ';return r+fd(j[2])+' '+MON[j[1]-1]+' '+fd(j[0])};
 
-$('date').value=iso(new Date());fillCats();render();
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* ---------- داده‌ها ---------- */
+const K='hesab-khane-v1';
+let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!S||!Array.isArray(S.tx)||!Array.isArray(S.members)||!S.members.length)S={tx:[],members:[{id:1,name:'من'}],budget:0,lastBy:1};
+const who=id=>S.members.find(m=>m.id===id)?.name||'عضو حذف‌شده';
+let undo=null,tt;
+const toast=(m,u)=>{undo=u||null;const t=$('#toast');t.firstElementChild.textContent=m;t.lastElementChild.hidden=!u;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),5000)};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S));return true}catch(e){return false}};
+function change(msg,fn){const prev=JSON.stringify(S);fn();const ok=save();render();
+ ok?toast(msg,()=>{S=JSON.parse(prev);save();render()}):toast('ذخیره نشد! حافظه‌ی گوشی در دسترس نیست')}
+
+/* ---------- صفحه‌ها ---------- */
+let tab='home',mk=mkey(today()),q='',ft='',fu=0;
+const inM=k=>S.tx.filter(t=>mkey(t.date)===k);
+const order=a=>a.slice().sort((x,y)=>y.date.localeCompare(x.date)||y.id-x.id);
+const row=(t,day)=>{const c=catOf(t.type,t.cat);return`<button class="tx" data-act="edit" data-id="${t.id}"><span class="ic" style="--c:${c[2]}">${ic(c[1])}</span><span class="t"><b>${esc(t.desc||t.cat)}</b><small>${esc([t.desc?t.cat:'',S.members.length>1?who(t.by):'',day?dname(t.date):''].filter(Boolean).join('، '))}</small></span><span class="m ${t.type}">${sg(t.type==='in'?'+':'−',t.a)}</span></button>`};
+const empty=(i,m)=>`<div class="empty">${ic(i)}<span>${m}</span></div>`;
+const month=()=>`<div class="month"><button data-act="mon" data-d="-1" aria-label="ماه قبل">${ic('right')}</button><b>${mname(mk)}</b><button data-act="mon" data-d="1" aria-label="ماه بعد"${mk>=Math.max(mkey(today()),...S.tx.map(t=>mkey(t.date)))?' disabled':''}>${ic('left')}</button></div>`;
+const group=(a,f)=>{const o=new Map;a.forEach(t=>o.set(f(t),(o.get(f(t))||0)+t.a));return[...o].sort((x,y)=>y[1]-x[1])};
+const pct=(v,t)=>fd(Math.round(v/t*100))+'٪';
+
+const V={
+home(){const a=inM(mk),i=sum(a,'in'),o=sum(a,'out'),b=S.budget,p=b?o/b*100:0;
+ return`<header class="hero">${month()}<div class="bal"><span>موجودی کل</span><b>${signed(sum(S.tx,'in')-sum(S.tx,'out'))}<i>تومان</i></b></div>
+ <div class="duo"><div>${ic('dn')}<p><span>درآمد ماه</span><b>${fa(i)}</b></p></div><div>${ic('up')}<p><span>هزینه ماه</span><b>${fa(o)}</b></p></div></div></header>
+ <div class="wrap"><section class="card quick"><button data-act="new" data-v="out"><span class="out">${ic('up')}</span>هزینه</button><button data-act="new" data-v="in"><span class="in">${ic('dn')}</span>درآمد</button><button data-act="sms">${ic('sms')}از پیامک</button></section>
+ <section class="card"><div class="head"><h2>بودجه ماهانه</h2><button data-act="budget">${b?'تغییر':'تعیین بودجه'}</button></div>${b?`<div class="meter"><i style="width:${Math.min(p,100)}%;${p>100?'background:var(--out)':p>80?'background:var(--gold)':''}"></i></div><small>${p>100?`${fa(o-b)} تومان بیشتر از بودجه خرج شده`:`${fa(b-o)} تومان از ${fa(b)} تومان مانده`}</small>`:'<small>برای هزینه‌های ماه یک سقف بگذارید تا ببینید چقدر مانده.</small>'}</section>
+ <section class="card"><div class="head"><h2>آخرین تراکنش‌ها</h2>${a.length?'<button data-act="tab" data-v="list">همه</button>':''}</div>${order(a).slice(0,5).map(t=>row(t,1)).join('')||empty('bills','در این ماه چیزی ثبت نشده است.')}</section></div>`},
+list(){return`<header class="pt"><h1>تراکنش‌ها</h1>${month()}</header><div class="wrap" style="margin-top:8px"><label class="find">${ic('search')}<input id="q" type="search" enterkeyhint="search" placeholder="جستجو در این ماه" value="${esc(q)}" autocomplete="off"></label>
+ <div class="chips">${[['','همه'],['out','هزینه'],['in','درآمد']].map(([v,l])=>`<button class="chip${ft===v?' on':''}" data-act="ft" data-v="${v}">${l}</button>`).join('')}${S.members.length>1?S.members.map(m=>`<button class="chip${fu===m.id?' on':''}" data-act="fu" data-v="${m.id}">${esc(m.name)}</button>`).join(''):''}</div><div id="rows" class="wrap" style="padding:0">${rows()}</div></div>`},
+rep(){const a=inM(mk),o=a.filter(t=>t.type==='out'),so=sum(a,'out'),si=sum(a,'in'),c=group(o,t=>t.cat),m=group(o,t=>t.by),
+ six=[5,4,3,2,1,0].map(d=>{const k=mkey(today())-d,x=inM(k);return[k,sum(x,'in'),sum(x,'out')]}),mx=Math.max(1,...six.flatMap(x=>[x[1],x[2]]));
+ return`<header class="pt"><h1>گزارش</h1>${month()}</header><div class="wrap" style="margin-top:8px">
+ <section class="card"><small>${si>=so?'پس‌انداز این ماه':'کسری این ماه'}</small><p style="font-size:30px;font-weight:800;line-height:1.4" class="${si>=so?'in':'out'}">${fa(Math.abs(si-so))} <small>تومان</small></p></section>
+ <section class="card"><div class="head"><h2>شش ماه اخیر</h2><div class="key"><span style="--k:var(--in)">درآمد</span><span style="--k:var(--out)">هزینه</span></div></div><div class="six">${six.map(([k,i,x])=>`<button data-act="goto" data-v="${k}" class="${k===mk?'on':''}" aria-label="${mname(k)}: درآمد ${fa(i)}، هزینه ${fa(x)}"><div><i style="height:${i/mx*100}%;background:var(--in)"></i><i style="height:${x/mx*100}%;background:var(--out)"></i></div>${MON[k%12].slice(0,3)==='ارد'?'اردی':MON[k%12]}</button>`).join('')}</div></section>
+ <section class="card"><div class="head"><h2>هزینه‌ها به تفکیک دسته</h2></div>${c.map(([n,v])=>{const x=catOf('out',n);return`<div class="bar" style="--c:${x[2]}"><span class="ic">${ic(x[1])}</span><div><p><span>${esc(n)}</span><span>${fa(v)}</span></p><div class="track"><i style="width:${v/c[0][1]*100}%"></i></div><small>${pct(v,so)} از هزینه‌ها</small></div></div>`}).join('')||empty('chart','در این ماه هزینه‌ای ثبت نشده است.')}</section>
+ ${m.length?`<section class="card"><div class="head"><h2>سهم هر عضو از هزینه</h2></div>${m.map(([id,v])=>`<div class="bar" style="--c:var(--act)"><span class="av">${esc([...who(id)][0])}</span><div><p><span>${esc(who(id))}</span><span>${fa(v)}</span></p><div class="track"><i style="width:${v/m[0][1]*100}%"></i></div><small>${pct(v,so)} از هزینه‌ها</small></div></div>`).join('')}</section>`:''}</div>`},
+set(){return`<header class="pt"><h1>تنظیمات</h1></header><div class="wrap" style="margin-top:8px">
+ <section class="card"><div class="head"><h2>اعضای خانه</h2></div>${S.members.map(m=>`<button class="set" data-act="member" data-id="${m.id}"><span class="av">${esc([...m.name][0])}</span><span>${esc(m.name)}</span>${ic('left')}</button>`).join('')}<button class="set" data-act="member" data-id="0">${ic('user')}<span>افزودن عضو</span></button></section>
+ <section class="card"><button class="set" data-act="budget">${ic('target')}<span>بودجه ماهانه<small>${S.budget?fa(S.budget)+' تومان':'تعیین نشده'}</small></span>${ic('left')}</button></section>
+ <section class="card"><button class="set" data-act="backup">${ic('share')}<span>گرفتن پشتیبان<small>متن پشتیبان را برای خودتان بفرستید</small></span>${ic('left')}</button><button class="set" data-act="restore">${ic('restore')}<span>بازیابی پشتیبان<small>برگرداندن اطلاعات روی این گوشی</small></span>${ic('left')}</button></section>
+ <p style="padding:0 8px"><small>اطلاعات فقط روی همین گوشی ذخیره می‌شود. با پاک کردن برنامه، اطلاعات هم پاک می‌شود؛ هر چند وقت یک بار پشتیبان بگیرید.</small></p></div>`}};
+function rows(){const s=digits(q.trim()),a=order(inM(mk)).filter(t=>(!ft||t.type===ft)&&(!fu||t.by===fu)&&(!s||digits((t.desc||'')+' '+t.cat+' '+t.a).includes(s)));
+ const g=new Map;a.forEach(t=>g.set(t.date,[...(g.get(t.date)||[]),t]));
+ return[...g].map(([d,l])=>{const n=sum(l,'in')-sum(l,'out');return`<div class="day"><span>${dfull(d)}</span><span>${sg(n>0?'+':n<0?'−':'',n)}</span></div><section class="card">${l.map(t=>row(t)).join('')}</section>`}).join('')||empty('search',s||ft||fu?'چیزی با این جستجو پیدا نشد.':'در این ماه چیزی ثبت نشده است.')}
+function render(){$('#view').innerHTML=V[tab]();
+ $('#nav').innerHTML=[['home','home','خانه'],['list','list','تراکنش‌ها'],0,['rep','chart','گزارش'],['set','gear','تنظیمات']].map(x=>x?`<button data-act="tab" data-v="${x[0]}" class="${tab===x[0]?'on':''}"${tab===x[0]?' aria-current="page"':''}>${ic(x[1])}${x[2]}</button>`:`<button class="add" data-act="new" data-v="out" aria-label="ثبت تراکنش">${ic('plus')}</button>`).join('')}
+
+/* ---------- برگه‌ها ---------- */
+const D=$('#sheet');let F=null,P=null,SMS=[];
+const top_=(t,back)=>`<div class="sh">${back?`<button data-act="${back}" aria-label="بازگشت">${ic('right')}</button>`:'<span class="gap"></span>'}<h2>${t}</h2><button data-act="close" aria-label="بستن">${ic('x')}</button></div>`;
+const open=(h,full)=>{D.className=full?'full':'';D.innerHTML=h;if(!D.open){$('#toast').classList.remove('on');D.showModal()}};
+const close=()=>D.close();
+D.addEventListener('close',()=>{D.innerHTML='';F=P=null;SMS=[]});
+D.addEventListener('click',e=>{if(e.target===D&&e.clientY<D.getBoundingClientRect().top)close()});
+
+function form(){const c=CATS[F.type];
+ open(top_(F.id?'ویرایش تراکنش':'تراکنش جدید')+`<div class="sb"><div class="seg">${[['out','هزینه'],['in','درآمد']].map(([v,l])=>`<button data-act="type" data-v="${v}" class="${F.type===v?'on':''}" aria-pressed="${F.type===v}">${l}</button>`).join('')}</div>
+ <div class="amt"><input id="amt" inputmode="numeric" autocomplete="off" placeholder="۰" aria-label="مبلغ به تومان" value="${F.a?fa(F.a):''}"><small>تومان</small></div>
+ <div><span class="lb">دسته</span><div class="cats">${c.map(x=>`<button data-act="cat" data-v="${x[0]}" style="--c:${x[2]}" class="${F.cat===x[0]?'on':''}" aria-pressed="${F.cat===x[0]}"><span class="ic">${ic(x[1])}</span>${x[0]}</button>`).join('')}</div></div>
+ <button class="fld" data-act="date">${ic('cal')}<span>${dfull(F.date)}</span>${ic('left')}</button>
+ ${S.members.length>1?`<div><span class="lb">چه کسی؟</span><div class="chips" style="margin-inline:-18px;padding-inline:18px">${S.members.map(m=>`<button class="chip${F.by===m.id?' on':''}" data-act="by" data-v="${m.id}">${esc(m.name)}</button>`).join('')}</div></div>`:''}
+ <label class="fld">${ic('pencil')}<input id="desc" maxlength="100" placeholder="توضیح (اختیاری)" autocomplete="off" value="${esc(F.desc)}"></label></div>
+ <div class="sf">${F.id?`<button class="btn del" data-act="del" aria-label="حذف تراکنش">${ic('trash')}</button>`:''}<button class="btn" data-act="save">${F.id?'ذخیره تغییرات':'ثبت'}</button></div>`,1)}
+const redraw=()=>{const y=D.querySelector('.sb').scrollTop;form();D.querySelector('.sb').scrollTop=y};
+
+function cal(){const n=mlen(P.y,P.m),off=wday(j2g(P.y,P.m,1)),t=today();
+ const body=P.pick?`<div class="mons">${MON.map((x,i)=>`<button data-act="cm" data-v="${i+1}" class="${P.m===i+1?'on':''}">${x}</button>`).join('')}</div>`
+ :`<div class="grid">${['ش','ی','د','س','چ','پ','ج'].map((x,i)=>`<span class="${i===6?'fri':''}" aria-label="${WD[i]}">${x}</span>`).join('')}${Array.from({length:n},(_,i)=>{const s=j2g(P.y,P.m,i+1);return`<button data-act="day" data-v="${s}"${i?'':` style="grid-column-start:${off+1}"`} aria-label="${dfull(s)}" class="${[s===F.date&&'on',s===t&&'today',(off+i)%7===6&&'fri'].filter(Boolean).join(' ')}">${fd(i+1)}</button>`}).join('')}</div>`;
+ open(top_('انتخاب تاریخ','back')+`<div class="sb"><div class="chips" style="margin-inline:-18px;padding-inline:18px">${[['امروز',0],['دیروز',-1],['پریروز',-2]].map(([l,d])=>`<button class="chip${plus(t,d)===F.date?' on':''}" data-act="day" data-v="${plus(t,d)}">${l}</button>`).join('')}</div>
+ <div class="cal"><div class="month"><button data-act="cn" data-d="-1" aria-label="${P.pick?'سال قبل':'ماه قبل'}">${ic('right')}</button><button class="ttl" data-act="cp">${P.pick?'':MON[P.m-1]+' '}${fd(P.y)}${ic('down')}</button><button data-act="cn" data-d="1" aria-label="${P.pick?'سال بعد':'ماه بعد'}">${ic('left')}</button></div>${body}</div></div>`,1)}
+
+const ask=(title,html,btn,act,extra='')=>open(top_(title)+`<div class="sb">${html}</div><div class="sf">${extra}<button class="btn" data-act="${act}">${btn}</button></div>`);
+
+/* ---------- پیامک بانک ---------- */
+function parseSms(raw){const txt=digits(raw).replace(/[٬،]/g,','),out=[],re=/(1[34]\d\d)[\/.\-](\d{1,2})[\/.\-](\d{1,2})/g;let m,from=0;
+ while(m=re.exec(txt)){const b=txt.slice(from,m.index),jm=+m[2],jd=+m[3];from=re.lastIndex;if(jm<1||jm>12||jd<1||jd>31)continue;
+  const type=/برداشت|پرید|کسر|خرید|انتقال از/.test(b)?'out':/واریز|نشست|افزایش|انتقال به حساب شما/.test(b)?'in':null;if(!type)continue;
+  const lines=b.split('\n').filter(l=>!/موجودی|مانده|رند شد/.test(l)).join('\n'),am=/(\d[\d,]{2,})\s*ریال/.exec(lines)||/مبلغ:?\s*(\d[\d,]{2,})/.exec(lines);if(!am)continue;
+  const rial=+am[1].replace(/,/g,'');if(!rial)continue;
+  const tm=[...b.matchAll(/(\d{1,2}):(\d{2})/g)].pop(),time=tm?pad(tm[1])+':'+tm[2]:'',bank=b.trim().split('\n')[0].trim().slice(0,20),title=(b.match(/(برداشت|واریز|خرید)[^\n]*/)||[''])[0].trim().slice(0,40);
+  const date=j2g(+m[1],jm,jd),key=date+'|'+time+'|'+rial+'|'+type;
+  out.push({type,a:Math.round(rial/10),date,time,key,cat:'سایر',desc:[title,bank,time&&fd(time)].filter((x,i,l)=>x&&l.indexOf(x)===i).join('، '),dup:S.tx.some(t=>t.sms===key)||out.some(t=>t.key===key)})}
+ return out}
+function smsList(){const n=SMS.filter(s=>!s.dup).length;$('#smsL').innerHTML=SMS.map((s,i)=>`<div class="sms${s.dup?' dup':''}"><header><b class="${s.type}">${sg(s.type==='in'?'+':'−',s.a)} <small>تومان</small></b><small>${dname(s.date)}${s.time?'، '+fd(s.time):''}</small></header>${s.dup?'<small>قبلاً ثبت شده</small>':`<div class="chips">${CATS[s.type].map(c=>`<button class="chip${s.cat===c[0]?' on':''}" data-act="scat" data-i="${i}" data-v="${c[0]}">${ic(c[1])}${c[0]}</button>`).join('')}</div>`}</div>`).join('')||($('#smsT').value.trim()?empty('sms','برداشت یا واریزی در این متن پیدا نشد.'):'');
+ const b=$('#smsOk');b.hidden=!n;b.textContent=`ثبت ${fd(n)} تراکنش`}
+
+/* ---------- رویدادها ---------- */
+const A={
+ tab(d){tab=d.v;q='';render();scrollTo(0,0)},
+ mon(d){mk+=+d.d;render()},goto(d){mk=+d.v;render()},
+ ft(d){ft=d.v;render()},fu(d){fu=fu===+d.v?0:+d.v;render()},
+ undo(){undo?.();undo=null;$('#toast').classList.remove('on')},
+ close,
+ new(d){F={type:d.v,a:0,cat:CATS[d.v][0][0],date:today(),desc:'',by:S.members.some(m=>m.id===S.lastBy)?S.lastBy:S.members[0].id};form();$('#amt').focus()},
+ edit(d){const t=S.tx.find(x=>x.id===+d.id);if(t){F={...t,desc:t.desc||''};form()}},
+ type(d){if(F.type!==d.v){F.type=d.v;F.cat=CATS[d.v][0][0];redraw()}},
+ cat(d){F.cat=d.v;redraw()},by(d){F.by=+d.v;redraw()},
+ date(){const j=g2j(F.date);P={y:j[0],m:j[1]};cal()},back(){form()},day(d){F.date=d.v;form()},
+ cp(){P.pick=!P.pick;cal()},cm(d){P.m=+d.v;P.pick=false;cal()},
+ cn(d){if(P.pick)P.y+=+d.d;else{const k=P.y*12+P.m-1+ +d.d;P.y=Math.floor(k/12);P.m=k%12+1}cal()},
+ save(){if(!F.a){const x=D.querySelector('.amt');x.classList.remove('bad');void x.offsetWidth;x.classList.add('bad');$('#amt').focus();return}
+  const t={...F,desc:F.desc.trim()};close();mk=mkey(t.date);
+  if(t.id)change('تغییرات ذخیره شد',()=>S.tx=S.tx.map(x=>x.id===t.id?t:x));else change(t.type==='in'?'درآمد ثبت شد':'هزینه ثبت شد',()=>{t.id=Date.now();S.tx.push(t);S.lastBy=t.by})},
+ del(){const id=F.id;close();change('تراکنش حذف شد',()=>S.tx=S.tx.filter(x=>x.id!==id))},
+ budget(){ask('بودجه ماهانه',`<div class="amt"><input id="bud" inputmode="numeric" autocomplete="off" placeholder="۰" aria-label="سقف هزینه به تومان" value="${S.budget?fa(S.budget):''}"><small>تومان در ماه. برای حذف بودجه خالی بگذارید.</small></div>`,'ذخیره','budS');$('#bud').focus()},
+ budS(){const v=num($('#bud').value);close();change('بودجه ذخیره شد',()=>S.budget=v)},
+ member(d){const m=S.members.find(x=>x.id===+d.id);ask(m?'ویرایش عضو':'عضو جدید',`<label class="fld">${ic('users')}<input id="mn" data-id="${m?m.id:0}" maxlength="30" placeholder="نام عضو" autocomplete="off" value="${esc(m?.name)}"></label>${m?'<small>با حذف عضو، تراکنش‌های او باقی می‌ماند.</small>':''}`,'ذخیره','memS',m&&S.members.length>1?`<button class="btn del" data-act="memD" aria-label="حذف عضو">${ic('trash')}</button>`:'');$('#mn').focus()},
+ memS(){const e=$('#mn'),n=e.value.trim(),id=+e.dataset.id;if(!n)return e.focus();close();change(id?'نام تغییر کرد':'عضو اضافه شد',()=>id?S.members.find(m=>m.id===id).name=n:S.members.push({id:Date.now(),name:n}))},
+ memD(){const id=+$('#mn').dataset.id;close();if(fu===id)fu=0;change('عضو حذف شد',()=>S.members=S.members.filter(m=>m.id!==id))},
+ backup(){ask('پشتیبان','<p>این متن همه‌ی اطلاعات شماست. آن را در یادداشت‌ها یا پیام‌رسان برای خودتان نگه دارید.</p><textarea id="bk" readonly dir="ltr"></textarea>','کپی متن','copy',navigator.share?`<button class="btn soft" data-act="share">${ic('share')}ارسال</button>`:'');$('#bk').value=JSON.stringify(S)},
+ async copy(){try{await navigator.clipboard.writeText($('#bk').value);close();toast('پشتیبان کپی شد')}catch(e){$('#bk').select()}},
+ share(){navigator.share({text:$('#bk').value}).catch(()=>{})},
+ restore(){ask('بازیابی پشتیبان','<p>متن پشتیبان را این‌جا بچسبانید. اطلاعات فعلی این گوشی با آن جایگزین می‌شود.</p><textarea id="rs" dir="ltr" aria-label="متن پشتیبان"></textarea><p class="out" id="rsE" role="alert"></p>','بازیابی','resS')},
+ resS(){try{const d=JSON.parse($('#rs').value),ok=t=>t&&(t.type==='in'||t.type==='out')&&t.a>0&&/^\d{4}-\d\d-\d\d$/.test(t.date)&&+t.id;
+   if(!Array.isArray(d.tx)||!d.tx.every(ok)||!Array.isArray(d.members)||!d.members.length||!d.members.every(m=>+m?.id&&m.name))throw 0;
+   const n={tx:d.tx.map(t=>({...t,id:+t.id,a:+t.a,cat:String(t.cat||'سایر')})),members:d.members.map(m=>({id:+m.id,name:String(m.name)})),budget:+d.budget||0,lastBy:+d.lastBy||0};close();change('اطلاعات برگردانده شد',()=>S=n)}
+  catch(e){$('#rsE').textContent='این متن پشتیبان کامل یا درست نیست.'}},
+ sms(){open(top_('ثبت از پیامک بانک')+`<div class="sb"><textarea id="smsT" style="min-height:120px" placeholder="متن یک یا چند پیامک بانک را این‌جا بچسبانید"></textarea>${navigator.clipboard?.readText?`<button class="btn soft" data-act="paste">${ic('copy')}چسباندن پیامک کپی‌شده</button>`:''}<div id="smsL" style="display:grid;gap:10px"></div></div><div class="sf"><button class="btn" id="smsOk" data-act="smsS" hidden></button></div>`,1)},
+ async paste(){try{const t=await navigator.clipboard.readText();$('#smsT').value=t;SMS=parseSms(t);smsList()}catch(e){$('#smsT')?.focus()}},
+ scat(d,el){SMS[d.i].cat=d.v;el.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===el))},
+ smsS(){const add=SMS.filter(s=>!s.dup);if(!add.length)return;const by=S.members.some(m=>m.id===S.lastBy)?S.lastBy:S.members[0].id;close();mk=mkey(add[0].date);let id=Date.now();
+  change(fd(add.length)+' تراکنش از پیامک ثبت شد',()=>add.forEach(s=>S.tx.push({id:id++,type:s.type,a:s.a,cat:s.cat,date:s.date,desc:s.desc,by,sms:s.key})))}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)A[b.dataset.act](b.dataset,b)});
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.id==='amt'||t.id==='bud'){const v=num(t.value);t.value=v?fa(v):'';if(t.id==='amt')F.a=v}
+ else if(t.id==='desc')F.desc=t.value;
+ else if(t.id==='q'){q=t.value;$('#rows').innerHTML=rows()}
+ else if(t.id==='smsT'){SMS=parseSms(t.value);smsList()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'){const a={amt:'save',desc:'save',bud:'budS',mn:'memS'}[e.target.id];if(a){e.preventDefault();A[a]()}else if(e.target.id==='q')e.target.blur()}});
+render();
+navigator.storage?.persist?.().catch(()=>{});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

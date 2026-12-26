@@ -12,7 +12,7 @@
 
 ## نصب روی گوشی
 1. GitHub Pages را روشن کنید: Settings ← Pages ← Branch: `main` ← Save
-2. آدرس `https://daftar-hesab.github.io/Khane/` را در سافاری (آیفون) یا کروم (اندروید) باز کنید
+2. آدرس `https://daftar-hesab.github.io/khane/` را در سافاری (آیفون) یا کروم (اندروید) باز کنید
 3. Add to Home Screen / افزودن به صفحه‌ی اصلی
 
 روی آیفون فقط از آیکون صفحه‌ی اصلی استفاده کنید؛ اطلاعات سافاری و آیکون از هم جداست.

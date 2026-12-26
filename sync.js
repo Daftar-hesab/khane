@@ -6,7 +6,7 @@ const CFG=window.FIREBASE_CONFIG,APP_URL=location.origin+location.pathname.repla
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let fbp=null,AU=null,FS=null,GEN=0,unsub=[],live=false,mem=[],fly=new Map,need=false,claimed=false;
 const rid=n=>{const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';let s='';while(s.length<n)for(const x of crypto.getRandomValues(new Uint8Array(n*2)))if(x<248&&s.length<n)s+=a[x%62];return s};
-const fb=()=>fbp=fbp||new Promise((ok,no)=>{const s=document.createElement('script');s.src='firebase.js?v=31';s.onload=()=>{try{const x=FB.start(CFG);AU=x.auth;FS=x.fs;FB.emu?.(AU,FS);const u=FB.onAuthStateChanged(AU,()=>{u();ok()})}catch(e){no(e)}};s.onerror=()=>{fbp=null;no({code:'unavailable'})};document.head.append(s)});
+const fb=()=>fbp=fbp||new Promise((ok,no)=>{const s=document.createElement('script');s.src='firebase.js?v=32';s.onload=()=>{try{const x=FB.start(CFG);AU=x.auth;FS=x.fs;FB.emu?.(AU,FS);const u=FB.onAuthStateChanged(AU,()=>{u();ok()})}catch(e){no(e)}};s.onerror=()=>{fbp=null;no({code:'unavailable'})};document.head.append(s)});
 const wait=(p,ms=25000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),ms))]);
 const at=(...p)=>FB.doc(FS,'homes',...p);
 const mine=()=>C&&S.members.find(m=>m.uid===C.uid);
@@ -14,6 +14,16 @@ const mine=()=>C&&S.members.find(m=>m.uid===C.uid);
 const waiting=()=>C?[C.out,C.rl,C.pl,C.ol].reduce((n,q)=>n+Object.keys(q||{}).length,0):0;
 const ERR=e=>{const c=String(e?.code||'');console.error(e);
  return/email-already/.test(c)?L('با این ایمیل قبلاً حساب ساخته شده. «ورود» را بزنید.'):/invalid-email|missing-email/.test(c)?L('ایمیل را درست وارد کنید.'):/weak-password|missing-password/.test(c)?L('رمز باید حداقل ۶ حرف باشد.'):/wrong-password|user-not-found|invalid-credential|invalid-login/.test(c)?L('ایمیل یا رمز درست نیست.'):/too-many/.test(c)?L('تلاش زیاد بود؛ چند دقیقه دیگر امتحان کنید.'):/permission-denied/.test(c)?L('اجازه‌ی این کار داده نشد.'):/network|unavailable|timeout/.test(c)?L('به اینترنت وصل نشد. اتصال را بررسی کنید و دوباره بزنید.'):L('انجام نشد. دوباره امتحان کنید.')};
+
+/* وقتی ورود به خطای شبکه می‌خورد، سه نشانی جدا آزمایش می‌شود تا معلوم شود اینترنت قطع است یا فقط سرور گوگل در این شبکه باز نمی‌شود */
+const netErr=e=>/network|unavailable|timeout/.test(String(e?.code||''));
+const reach=(u,o)=>{const t=Date.now(),a=new AbortController,x=setTimeout(()=>a.abort(),9000);return fetch(u,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:a.signal,...o}).then(()=>Date.now()-t,()=>-1).finally(()=>clearTimeout(x))};
+async function netTest(e){const [s,a,f]=await Promise.all([reach(APP_URL+'icon.svg',{method:'HEAD'}),reach('https://identitytoolkit.googleapis.com/',{mode:'no-cors'}),reach('https://firestore.googleapis.com/',{mode:'no-cors'})]),v=x=>x<0?'✗':'✓ '+(x/1000).toFixed(1)+'s';
+ return{msg:s<0&&a<0&&f<0?L('این گوشی الان به اینترنت وصل نیست.'):a<0||f<0?L('اینترنت وصل است، ولی سرور گوگل (محل حساب خانه) با این اتصال باز نمی‌شود. اگر فیلترشکن روشن است خاموشش کنید، و بین وای‌فای و اینترنت سیم‌کارت جابه‌جا شوید؛ بعد دوباره بزنید.'):L('اتصال برقرار است ولی پاسخ به‌موقع نرسید. دوباره بزنید.'),info:`${String(e?.code||'').replace(/^auth\//,'')} · site ${v(s)} · login ${v(a)} · data ${v(f)}`}}
+// ورود یا ساخت حساب با یک بار تلاش دوباره. اگر بار اول حساب ساخته شده ولی پاسخش نرسیده، با همان رمز وارد می‌شود
+async function signGo(n,mail,p){const go=f=>wait(f(AU,mail,p)),two=async f=>{try{return await go(f)}catch(e){if(!netErr(e))throw e;await new Promise(r=>setTimeout(r,1500));return go(f)}};
+ if(!n)return{u:(await two(FB.signInWithEmailAndPassword)).user};
+ try{return{u:(await two(FB.createUserWithEmailAndPassword)).user}}catch(e){if(!/email-already/.test(e?.code))throw e;try{return{u:(await go(FB.signInWithEmailAndPassword)).user,old:1}}catch(x){throw netErr(x)?x:e}}}
 
 /* ---------- ارسال ---------- */
 const body=(t,d)=>{const o={type:t.type,a:t.a,cat:t.cat,date:t.date,desc:t.desc||'',by:String(t.by),at:t.at||0,d:!!d,e:Date.now()};if(t.sms)o.sms=t.sms;return o};
@@ -119,10 +129,11 @@ function gate(scr,msg=''){G.scr=scr;const j=scr==='join',n=j||scr==='signup',mai
   ${j?`<textarea id="gC" style="min-height:84px;background:var(--fill)" aria-label="${L('کد دعوت')}" placeholder="${L('پیام دعوت یا خود کد را این‌جا بچسبانید')}">${esc(G.code)}</textarea>`:''}${n?fld('users','gN',L('نام شما'),`maxlength="30" autocomplete="name" value="${esc(G.name)}"`):''}${fld('sms','gE',L('ایمیل'),`type="email" inputmode="email" ${ltr} autocomplete="username" value="${esc(G.email)}"`)}${fld('key','gP',n?L('رمز (حداقل ۶ حرف)'):L('رمز'),`type="password" ${ltr} autocomplete="${n?'new-password':'current-password'}"`)}${n?fld('key','gR',L('تکرار رمز'),`type="password" ${ltr} autocomplete="new-password"`):''}
   ${m}<button class="btn" data-act="gGo">${j?L('پیوستن به خانه'):n?L('ساخت حساب خانه'):L('ورود')}</button>${n?`<button class="lnk" data-act="gs" data-v="login">${L('حساب دارم؛ ورود')}</button>`:`<button class="lnk" data-act="reset">${L('رمز را فراموش کرده‌ام')}</button>`}${n?`<small>${j?'':L('فقط یک نفر از خانه حساب می‌سازد و بقیه را دعوت می‌کند.')} ${L('ایمیل واقعی بدهید؛ اگر رمز را فراموش کنید، لینک تغییر رمز به همان می‌آید. رمز ایمیل‌تان را این‌جا نزنید.')}</small>`:''}</form>${n||need?'':`<section class="card gf"><p style="font-weight:600">${L('اولین بار است؟')}</p><button class="btn soft" data-act="gs" data-v="signup">${L('ساخت حساب خانه')}</button><button class="btn soft" data-act="gs" data-v="join">${L('کد دعوت دارم')}</button></section>`}`)+`<div class="card">${langSeg()}</div></div>`}
 const keep=()=>{for(const[k,i]of[['code','gC'],['name','gN'],['email','gE']])if($('#'+i))G[k]=$('#'+i).value.trim()};
-const err=e=>{const m=$('#gM');m.className='out';m.textContent=e.msg||ERR(e);m.scrollIntoView({block:'nearest'})};
+const err=async e=>{const m=$('#gM');m.className='out';m.textContent=e.msg||ERR(e);m.scrollIntoView({block:'nearest'});if(e.msg||!netErr(e))return;
+ const r=await netTest(e);if(!m.isConnected)return;m.textContent=r.msg;const i=document.createElement('small');i.dir='ltr';i.style.cssText='display:block;margin-top:6px';i.textContent=r.info;m.append(i);m.scrollIntoView({block:'nearest'})};
 const codeOf=()=>{const c=(G.code.match(/[A-Za-z0-9]+/g)||[]).find(x=>x.length===44);if(!c)throw{msg:L('کد دعوت کامل نیست.')};return c};
 let busy=false;
-async function run(b,f){if(busy)return;busy=true;keep();document.activeElement?.blur();$('#gM').textContent='';const old=b.textContent;b.disabled=true;b.textContent=L('چند لحظه صبر کنید…');try{await f()}catch(e){if(gated()&&$('#gM'))err(e);else toast(e.msg||ERR(e))}finally{busy=false;b.disabled=false;b.textContent=old}}
+async function run(b,f){if(busy)return;busy=true;keep();document.activeElement?.blur();$('#gM').textContent='';const old=b.textContent;b.disabled=true;b.textContent=L('چند لحظه صبر کنید…');try{await f()}catch(e){if(gated()&&$('#gM'))await err(e);else toast(e.msg||ERR(e))}finally{busy=false;b.disabled=false;b.textContent=old}}
 async function begin(){gate('wait');try{await wait(fb());if(!AU.currentUser)return gate('login');if(!await home())gate('home')}catch(e){gate('wait',ERR(e))}}
 function claim(){claimed=true;const free=S.members.filter(m=>!m.uid&&m.id!=='0'),same=free.find(m=>m.name===G.name);
  if(same)return A.claim({id:same.id});if(!free.length&&G.name)return addMe(G.name);
@@ -135,9 +146,9 @@ Object.assign(A,{
  gRetry(){begin()},
  async reset(d,b){keep();run(b,async()=>{await wait(fb());await wait(FB.sendPasswordResetEmail(AU,G.email));const m=$('#gM');m.className='in';m.textContent=L('اگر با این ایمیل حساب داشته باشید، لینک تغییر رمز فرستاده شد. پوشه‌ی Spam را هم ببینید.')})},
  gGo(d,b){b=b||$('[data-act=gGo]');run(b,async()=>{const j=G.scr==='join',n=j||G.scr==='signup',p=$('#gP').value,code=j&&codeOf();if(n&&!G.name){$('#gN').focus();throw{msg:L('نام خودتان را بنویسید.')}}if(n&&p!==$('#gR').value)throw{msg:L('رمز و تکرار آن یکی نیستند.')};
-   await wait(fb());const u=(await wait((n?FB.createUserWithEmailAndPassword:FB.signInWithEmailAndPassword)(AU,G.email,p))).user;
+   await wait(fb());const{u,old}=await signGo(n,G.email,p);
    if(C&&C.uid!==u.uid){if(waiting()){await FB.signOut(AU);throw{msg:L('این گوشی تغییر فرستاده‌نشده از حساب دیگری دارد. اول با همان حساب وارد شوید.')}}leave();need=false}
-   if(n){try{await(j?join(code):make(G.name))}catch(e){gate('home',e.msg||ERR(e))}return}
+   if(n){try{if(old&&await home())return;await(j?join(code):make(G.name))}catch(e){gate('home',e.msg||ERR(e))}return}
    try{if(!await home()){if(C){leave();need=false}gate('home')}}catch(e){gate('wait',ERR(e))}})},
  gMake(d,b){run(b,async()=>{if(!G.name){$('#gN').focus();throw{msg:L('نام خودتان را بنویسید.')}}if(!await home())await make(G.name)})},
  gJoin(d,b){run(b,async()=>{if(!G.name){$('#gN').focus();throw{msg:L('اول نام خودتان را بنویسید.')}}const c=codeOf();if(!await home())await join(c)})},

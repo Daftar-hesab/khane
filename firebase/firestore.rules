@@ -67,6 +67,17 @@ service cloud.firestore {
         allow create, update: if isMember(h) && request.resource.data.keys().hasOnly(['v']) && str(request.resource.data.v, 12000);
       }
 
+      match /rem/{r} {
+        allow read, delete: if isMember(h);
+        allow create, update: if isMember(h)
+          && request.resource.data.keys().hasOnly(['title', 'a', 'date', 'rep', 'day', 'n', 'cat'])
+          && str(request.resource.data.title, 40) && request.resource.data.title.size() > 0
+          && request.resource.data.a is number && request.resource.data.a >= 0 && request.resource.data.a < 1000000000000
+          && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && request.resource.data.rep in ['m', 'y', ''] && request.resource.data.day is number
+          && request.resource.data.n is number && str(request.resource.data.cat, 40);
+      }
+
       match /tx/{t} {
         allow read: if isMember(h);
         allow create, update: if isMember(h)

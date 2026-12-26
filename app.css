@@ -211,3 +211,5 @@ html.dark[data-color=teal]{--brand:#0d3f3b;--brand2:#0d3f3b;--act:#47c2b3;--onac
 .pal{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.pal button{display:grid;justify-items:center;gap:6px;padding:8px 0;font-size:13px;font-weight:600;min-height:44px}.pal i{width:38px;height:38px;border-radius:50%}.pal .on i{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink)}
 .steps{list-style:none;counter-reset:s;padding:0;margin:10px 0 0;display:grid;gap:12px}.steps li{counter-increment:s;display:flex;gap:10px;line-height:1.8}.steps li::before{content:counter(s,persian);flex:none;width:28px;height:28px;border-radius:50%;background:var(--fill);color:var(--act);font-weight:700;display:grid;place-items:center}.steps.dot li::before{content:"";width:8px;height:8px;margin:11px 10px 0;background:var(--act)}
 .en{font-weight:700;background:var(--fill);border-radius:7px;padding:1px 7px;white-space:nowrap}
+.rem{display:flex;align-items:center;gap:8px}.rem+.rem{border-top:1px solid var(--line)}.rem .tx{flex:1;min-width:0}.rem .t{min-width:0}.rem .t small{white-space:normal}.rem .chip{padding:0 12px;font-size:14px}
+.seg.s3{grid-template-columns:repeat(3,1fr)}

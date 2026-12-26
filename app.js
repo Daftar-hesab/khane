@@ -49,7 +49,9 @@ const dfull=s=>{const j=g2j(s),r=s===today()?'امروز، ':s===plus(today(),-1
 /* ---------- داده‌ها ---------- */
 const K='hesab-khane-v1',CK='hesab-khane-cloud-v1'; // اطلاعات این گوشی / نسخه‌ی گوشی از حساب مشترک
 let C=null,S; // C: اتصال حساب مشترک (sync.js) یا null
-const norm=s=>({tx:s.tx.map(t=>({...t,id:String(t.id),by:String(t.by),at:t.at||+t.id||0})),members:s.members.map(m=>({...m,id:String(m.id)})),budget:+s.budget||0,lastBy:String(s.lastBy??''),cats:goodCats(s.cats)});
+// یادآور: date موعد بعدی، rep تکرار (m ماهانه، y سالانه، خالی یک‌بار)، day روز شمسی ثابت، n تعداد باقی‌مانده (۰ = نامحدود)
+const goodRem=l=>(Array.isArray(l)?l:[]).filter(r=>r&&/^[\w-]{1,40}$/.test(r.id)&&/^\d{4}-\d\d-\d\d$/.test(r.date)&&String(r.title||'').trim()).map(r=>({id:String(r.id),title:String(r.title).slice(0,40),a:Math.min(Math.max(+r.a||0,0),999999999999),date:r.date,rep:r.rep==='m'||r.rep==='y'?r.rep:'',day:Math.min(Math.max(+r.day||1,1),31),n:Math.min(Math.max(Math.floor(+r.n)||0,0),999),cat:String(r.cat||'سایر').slice(0,40)}));
+const norm=s=>({tx:s.tx.map(t=>({...t,id:String(t.id),by:String(t.by),at:t.at||+t.id||0})),members:s.members.map(m=>({...m,id:String(m.id)})),budget:+s.budget||0,lastBy:String(s.lastBy??''),cats:goodCats(s.cats),rem:goodRem(s.rem)});
 const good=s=>s&&Array.isArray(s.tx)&&Array.isArray(s.members)&&s.members.length;
 function loadLocal(){let s;try{s=JSON.parse(localStorage.getItem(K))}catch(e){}return norm(good(s)?s:{tx:[],members:[{id:1,name:'من'}],budget:0,lastBy:1})}
 try{const c=window.FIREBASE_CONFIG&&JSON.parse(localStorage.getItem(CK));if(c&&good(c.S)){S=norm(c.S);delete c.S;C=c}}catch(e){}
@@ -60,7 +62,7 @@ const newId=()=>Date.now()+'-'+Math.random().toString(36).slice(2,8);
 let undo=null,tt;
 const toast=(m,u)=>{undo=u||null;const t=$('#toast');t.firstElementChild.textContent=m;t.lastElementChild.hidden=!u;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),5000)};
 const save=()=>{try{localStorage.setItem(C?CK:K,JSON.stringify(C?{...C,S}:S));return true}catch(e){return false}};
-function diff(a,b){const o=[];for(const k of['tx','members']){const x=new Map(a[k].map(v=>[v.id,v])),y=new Map(b[k].map(v=>[v.id,v]));
+function diff(a,b){const o=[];for(const k of['tx','members','rem']){const x=new Map(a[k].map(v=>[v.id,v])),y=new Map(b[k].map(v=>[v.id,v]));
   for(const[id,v]of y)if(JSON.stringify(x.get(id))!==JSON.stringify(v))o.push({k,id,old:x.get(id),new:v});for(const[id,v]of x)if(!y.has(id))o.push({k,id,old:v})}
  for(const k of['budget','cats'])if(JSON.stringify(a[k]??null)!==JSON.stringify(b[k]??null))o.push({k,old:a[k]??null,new:b[k]??null});return o}
 // فقط همان موردهای تغییرکرده ذخیره یا برگردانده می‌شود تا تغییر بقیه‌ی اعضا دست نخورد
@@ -81,7 +83,7 @@ const V={
 home(){const a=inM(mk),i=sum(a,'in'),o=sum(a,'out'),b=S.budget,p=b?o/b*100:0;
  return`<header class="hero">${month()}<div class="bal"><span>موجودی کل</span><b>${signed(sum(S.tx,'in')-sum(S.tx,'out'))}<i>تومان</i></b></div>
  <div class="duo"><div>${ic('dn')}<p><span>درآمد ماه</span><b>${fa(i)}</b></p></div><div>${ic('up')}<p><span>هزینه ماه</span><b>${fa(o)}</b></p></div></div></header>
- <div class="wrap">${note()}<section class="card quick"><button data-act="new" data-v="out"><span class="out">${ic('up')}</span>هزینه</button><button data-act="new" data-v="in"><span class="in">${ic('dn')}</span>درآمد</button><button data-act="sms">${ic('sms')}از پیامک</button></section>
+ <div class="wrap">${note()}<section class="card quick"><button data-act="new" data-v="out"><span class="out">${ic('up')}</span>هزینه</button><button data-act="new" data-v="in"><span class="in">${ic('dn')}</span>درآمد</button><button data-act="sms">${ic('sms')}از پیامک</button></section>${nearRem()}
  <section class="card"><div class="head"><h2>بودجه ماهانه</h2><button data-act="budget">${b?'تغییر':'تعیین بودجه'}</button></div>${b?`<div class="meter"><i style="width:${Math.min(p,100)}%;${p>100?'background:var(--out)':p>80?'background:#f5a623':''}"></i></div><small>${p>100?`${fa(o-b)} تومان بیشتر از بودجه خرج شده`:`${fa(b-o)} تومان از ${fa(b)} تومان مانده`}</small>`:'<small>برای هزینه‌های ماه یک سقف بگذارید تا ببینید چقدر مانده.</small>'}</section>
  <section class="card"><div class="head"><h2>آخرین تراکنش‌ها</h2>${a.length?'<button data-act="tab" data-v="list">همه</button>':''}</div>${order(a).slice(0,5).map(t=>row(t,1)).join('')||empty('bills','در این ماه چیزی ثبت نشده است.')}</section></div>`},
 list(){return`<header class="pt"><h1>تراکنش‌ها</h1>${month()}</header><div class="wrap" style="margin-top:8px"><label class="find">${ic('search')}<input id="q" type="search" enterkeyhint="search" placeholder="جستجو در این ماه" value="${esc(q)}" autocomplete="off"></label>
@@ -96,7 +98,7 @@ rep(){const a=inM(mk),o=a.filter(t=>t.type==='out'),so=sum(a,'out'),si=sum(a,'in
 set(){return`<header class="pt"><h1>تنظیمات</h1></header><div class="wrap" style="margin-top:8px">
  ${window.FIREBASE_CONFIG?`<section class="card"><button class="set" data-act="share0">${ic('home')}<span>حساب خانه و دعوت عضو<small>${waiting()?'در انتظار اینترنت':live?'وصل و هماهنگ':'در حال وصل شدن'}</small></span>${ic('left')}</button></section>`:''}
  <section class="card"><div class="head"><h2>اعضای خانه</h2></div>${S.members.map(m=>`<button class="set" data-act="member" data-id="${esc(m.id)}"><span class="av">${esc([...m.name][0])}</span><span>${esc(m.name)}${C&&m.uid?`<small>${m.uid===C.uid?'شما':'وصل به حساب خانه'}</small>`:''}</span>${ic('left')}</button>`).join('')}<button class="set" data-act="member" data-id="0">${ic('user')}<span>افزودن عضو</span></button></section>
- <section class="card"><button class="set" data-act="budget">${ic('target')}<span>بودجه ماهانه<small>${S.budget?fa(S.budget)+' تومان':'تعیین نشده'}</small></span>${ic('left')}</button><button class="set" data-act="cats" data-v="out">${ic('tag')}<span>دسته‌های هزینه و درآمد<small>افزودن، تغییر نام و حذف</small></span>${ic('left')}</button></section>
+ <section class="card"><button class="set" data-act="budget">${ic('target')}<span>بودجه ماهانه<small>${S.budget?fa(S.budget)+' تومان':'تعیین نشده'}</small></span>${ic('left')}</button><button class="set" data-act="cats" data-v="out">${ic('tag')}<span>دسته‌های هزینه و درآمد<small>افزودن، تغییر نام و حذف</small></span>${ic('left')}</button><button class="set" data-act="rems">${ic('bell')}<span>یادآورها<small>${S.rem.length?fd(S.rem.length)+' یادآور':'قسط، شارژ ساختمان، قبض و…'}</small></span>${ic('left')}</button></section>
  <section class="card"><div class="head"><h2>ظاهر برنامه</h2></div><div class="seg th">${[['light','sun','روشن'],['dark','moon','تیره'],['','auto','مثل گوشی']].map(([v,i,l])=>`<button data-act="theme" data-v="${v}" class="${theme()===v?'on':''}" aria-pressed="${theme()===v}">${ic(i)}${l}</button>`).join('')}</div><div class="pal" style="margin-top:10px">${PAL.map(([v,l,c])=>`<button data-act="color" data-v="${v}" class="${pal()===v?'on':''}" aria-pressed="${pal()===v}"><i style="background:${c}"></i>${l}</button>`).join('')}</div>${C?`<button class="set" data-act="lockSet" style="margin-top:8px">${ic('finger')}<span>قفل برنامه<small>${LS.get('hesab-khane-lock')?'روشن':'خاموش؛ باز شدن با چهره یا اثر انگشت'}</small></span>${ic('left')}</button>`:''}<small>این تنظیم‌ها فقط برای همین گوشی است.</small></section>
  <section class="card"><button class="set" data-act="scHelp">${ic('sms')}<span>راهنمای شورتکات آیفون<small>کپی خودکار پیامک بانک</small></span>${ic('left')}</button></section>
  <section class="card"><button class="set" data-act="backup">${ic('share')}<span>گرفتن پشتیبان<small>متن پشتیبان را برای خودتان بفرستید</small></span>${ic('left')}</button>${C?'':`<button class="set" data-act="restore">${ic('restore')}<span>بازیابی پشتیبان<small>برگرداندن اطلاعات روی این گوشی</small></span>${ic('left')}</button>`}</section>
@@ -121,7 +123,7 @@ const close=()=>{if(D.contains(document.activeElement))document.activeElement.bl
 D.addEventListener('close',()=>{settle();if(D.open)return;D.innerHTML='';F=P=E=null;SMS=[]});
 D.addEventListener('click',e=>{if(e.target===D&&e.clientY<D.getBoundingClientRect().top)close()});
 
-function form(){const c=cats(F.type);if(F.cat&&!c.some(x=>x[0]===F.cat))c.unshift(catOf(F.type,F.cat));
+function form(){if(F.rem)return remForm();const c=cats(F.type);if(F.cat&&!c.some(x=>x[0]===F.cat))c.unshift(catOf(F.type,F.cat));
  open(top_(F.id?'ویرایش تراکنش':'تراکنش جدید')+`<div class="sb"><div class="seg">${[['out','هزینه'],['in','درآمد']].map(([v,l])=>`<button data-act="type" data-v="${v}" class="${F.type===v?'on':''}" aria-pressed="${F.type===v}">${l}</button>`).join('')}</div>
  <div class="amt"><input id="amt" inputmode="numeric" autocomplete="off" placeholder="۰" aria-label="مبلغ به تومان" value="${F.a?fa(F.a):''}"><small>تومان</small></div>
  <div><span class="lb">دسته</span><div class="cats">${c.map(x=>`<button data-act="cat" data-v="${esc(x[0])}" style="--c:${x[2]}" class="${F.cat===x[0]?'on':''}" aria-pressed="${F.cat===x[0]}"><span class="ic">${ic(x[1])}</span>${esc(catName(F.type,x[0]))}</button>`).join('')}</div></div>
@@ -134,7 +136,7 @@ const redraw=()=>{const y=D.querySelector('.sb').scrollTop;form();D.querySelecto
 function cal(){const n=mlen(P.y,P.m),off=wday(j2g(P.y,P.m,1)),t=today();
  const body=P.pick?`<div class="mons">${MON.map((x,i)=>`<button data-act="cm" data-v="${i+1}" class="${P.m===i+1?'on':''}">${x}</button>`).join('')}</div>`
  :`<div class="grid">${['ش','ی','د','س','چ','پ','ج'].map((x,i)=>`<span class="${i===6?'fri':''}" aria-label="${WD[i]}">${x}</span>`).join('')}${Array.from({length:n},(_,i)=>{const s=j2g(P.y,P.m,i+1);return`<button data-act="day" data-v="${s}"${i?'':` style="grid-column-start:${off+1}"`} aria-label="${dfull(s)}" class="${[s===F.date&&'on',s===t&&'today',(off+i)%7===6&&'fri'].filter(Boolean).join(' ')}">${fd(i+1)}</button>`}).join('')}</div>`;
- open(top_('انتخاب تاریخ','back')+`<div class="sb"><div class="chips" style="margin-inline:-18px;padding-inline:18px">${[['امروز',0],['دیروز',-1],['پریروز',-2]].map(([l,d])=>`<button class="chip${plus(t,d)===F.date?' on':''}" data-act="day" data-v="${plus(t,d)}">${l}</button>`).join('')}</div>
+ open(top_('انتخاب تاریخ','back')+`<div class="sb"><div class="chips" style="margin-inline:-18px;padding-inline:18px">${(F.rem?[['امروز',0],['فردا',1],['یک هفته بعد',7]]:[['امروز',0],['دیروز',-1],['پریروز',-2]]).map(([l,d])=>`<button class="chip${plus(t,d)===F.date?' on':''}" data-act="day" data-v="${plus(t,d)}">${l}</button>`).join('')}</div>
  <div class="cal"><div class="month"><button data-act="cn" data-d="-1" aria-label="${P.pick?'سال قبل':'ماه قبل'}">${ic('right')}</button><button class="ttl" data-act="cp">${P.pick?'':MON[P.m-1]+' '}${fd(P.y)}${ic('down')}</button><button data-act="cn" data-d="1" aria-label="${P.pick?'سال بعد':'ماه بعد'}">${ic('left')}</button></div>${body}</div></div>`,1)}
 
 const ask=(title,html,btn,act,extra='')=>open(top_(title)+`<div class="sb">${html}</div><div class="sf">${extra}<button class="btn" data-act="${act}">${btn}</button></div>`);
@@ -187,6 +189,32 @@ function catForm(keepY){const y=keepY?D.querySelector('.sb').scrollTop:0;open(to
 function smsList(){const n=SMS.filter(s=>!s.dup&&!s.off).length;$('#smsL').innerHTML=SMS.map((s,i)=>`<div class="sms${s.dup||s.off?' dup':''}"><header><b class="${s.type}">${sg(s.type==='in'?'+':'−',s.a)} <small>تومان</small></b><small>${dname(s.date)}${s.time?'، '+fd(s.time):''}</small></header>${s.dup?'<small>قبلاً ثبت شده</small>':`<div class="chips">${[['out','هزینه'],['in','درآمد']].map(([v,l])=>`<button class="chip${!s.off&&s.type===v?' on':''}" data-act="stype" data-i="${i}" data-v="${v}">${l}</button>`).join('')}<button class="chip${s.off?' on':''}" data-act="stype" data-i="${i}" data-v="">ثبت نشود</button></div>${s.ask&&!s.off?'<small class="out">نوعش در پیامک معلوم نبود؛ خودتان انتخاب کنید.</small>':''}${s.off?'':`<div class="chips">${cats(s.type).map(c=>`<button class="chip${s.cat===c[0]?' on':''}" data-act="scat" data-i="${i}" data-v="${esc(c[0])}">${ic(c[1])}${esc(catName(s.type,c[0]))}</button>`).join('')}</div>`}`}</div>`).join('')||($('#smsT').value.trim()?empty('sms','برداشت یا واریزی در این متن پیدا نشد.'):'');
  const b=$('#smsOk');b.hidden=!n;b.textContent=`ثبت ${fd(n)} تراکنش`}
 
+/* ---------- یادآورها: قسط، شارژ ساختمان و… ---------- */
+let remOff=false; // قوانین Firebase هنوز یادآورها را نمی‌پذیرد؛ تا آن موقع فقط روی همین گوشی می‌مانند
+const RT=[['قسط وام','اقساط و وام'],['شارژ ساختمان','اجاره و مسکن'],['اجاره','اجاره و مسکن'],['قبض','قبوض'],['بیمه','سایر'],['شهریه','بچه‌ها و مدرسه']];
+const daysTo=s=>Math.round((Date.parse(s+'T00:00Z')-Date.parse(today()+'T00:00Z'))/864e5);
+const dueT=s=>{const n=daysTo(s);return n<0?fd(-n)+' روز گذشته':n===0?'امروز':n===1?'فردا':fd(n)+' روز دیگر'};
+const nextDue=r=>{let[y,m]=g2j(r.date);if(r.rep==='y')y++;else{y+=m===12?1:0;m=m%12+1}return j2g(y,m,Math.min(r.day,mlen(y,m)))};
+const ends=r=>!r.rep||r.n===1,byDue=()=>S.rem.slice().sort((a,b)=>a.date.localeCompare(b.date));
+const remRow=r=>{const c=catOf('out',r.cat),n=daysTo(r.date);return`<div class="rem"><button class="tx" data-act="remE" data-id="${esc(r.id)}"><span class="ic" style="--c:${c[2]}">${ic(c[1])}</span><span class="t"><b>${esc(r.title)}</b><small><span class="${n<=0?'out':''}">${dueT(r.date)}</span>، ${dname(r.date)}${r.a?'، '+fa(r.a)+' تومان':''}</small></span></button><button class="chip" data-act="remP" data-id="${esc(r.id)}">پرداخت شد</button></div>`};
+function nearRem(){const l=byDue().filter(r=>daysTo(r.date)<=7);return l.length?`<section class="card"><div class="head"><h2>موعدهای نزدیک</h2><button data-act="rems">همه</button></div>${l.slice(0,4).map(remRow).join('')}</section>`:''}
+function remForm(){const c=cats('out');if(!c.some(x=>x[0]===F.cat))c.unshift(catOf('out',F.cat));
+ open(top_(F.id?'ویرایش یادآور':'یادآور جدید','rems')+`<div class="sb">${F.id?'':`<div class="chips" style="margin-inline:-18px;padding-inline:18px">${RT.map(([t],i)=>`<button class="chip${F.desc===t?' on':''}" data-act="remT" data-v="${i}">${t}</button>`).join('')}</div>`}
+ <label class="fld">${ic('bell')}<input id="desc" maxlength="40" placeholder="عنوان، مثلاً قسط وام" aria-label="عنوان" autocomplete="off" value="${esc(F.desc)}"></label><p id="rM" class="out" role="alert"></p>
+ <div class="amt"><input id="amt" inputmode="numeric" autocomplete="off" placeholder="۰" aria-label="مبلغ به تومان" value="${F.a?fa(F.a):''}"><small>تومان. اگر مبلغ ثابت نیست، خالی بگذارید.</small></div>
+ <div><span class="lb">موعد بعدی</span><button class="fld" data-act="date">${ic('cal')}<span>${dfull(F.date)}</span>${ic('left')}</button></div>
+ <div><span class="lb">تکرار</span><div class="seg s3">${[['m','ماهانه'],['y','سالانه'],['','یک بار']].map(([v,l])=>`<button data-act="remR" data-v="${v}" class="${F.rep===v?'on':''}" aria-pressed="${F.rep===v}">${l}</button>`).join('')}</div></div>
+ ${F.rep?`<div><span class="lb">چند بار دیگر مانده؟</span><label class="fld">${ic('coins')}<input id="remN" inputmode="numeric" autocomplete="off" placeholder="اگر پایان ندارد، خالی بگذارید" aria-label="تعداد باقی‌مانده" value="${F.n?fd(F.n):''}"></label></div>`:''}
+ <div><span class="lb">دسته</span><div class="chips" style="margin-inline:-18px;padding-inline:18px">${c.map(x=>`<button class="chip${F.cat===x[0]?' on':''}" data-act="cat" data-v="${esc(x[0])}">${ic(x[1])}${esc(catName('out',x[0]))}</button>`).join('')}</div></div></div>
+ <div class="sf">${F.id?`<button class="btn del" data-act="remD" aria-label="حذف یادآور">${ic('trash')}</button>`:''}<button class="btn" data-act="save">ذخیره</button></div>`,1)}
+const remMove=r=>{if(ends(r))S.rem=S.rem.filter(x=>x.id!==r.id);else{r.date=nextDue(r);if(r.n)r.n--}};
+// فایل تقویم: تاریخ‌های شمسی تا یک سال تک‌تک نوشته می‌شود، چون ماه شمسی و میلادی یکی نیست
+function icsAll(){const T=s=>String(s).replace(/[\\;,]/g,'\\$&').replace(/\n/g,'\\n'),st=new Date().toISOString().replace(/[-:]|\.\d+/g,''),out=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//hesab-khane//FA','CALSCALE:GREGORIAN','METHOD:PUBLISH'],lim=plus(today(),366);
+ for(const r0 of S.rem){const r={...r0};for(let i=0;i<12&&r.date<=lim;i++){if(r.date>=today()){const al=t=>['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+T(r.title),'TRIGGER:'+t,'END:VALARM'];
+   out.push('BEGIN:VEVENT','UID:'+r.id+'-'+r.date+'@hesab-khane','DTSTAMP:'+st,'DTSTART:'+r.date.replace(/-/g,'')+'T090000','DURATION:PT30M','SUMMARY:'+T(r.title),...(r.a?['DESCRIPTION:'+T(fa(r.a)+' تومان')]:[]),...al('-P1D'),...al('PT0S'),'END:VEVENT')}
+   if(ends(r))break;r.date=nextDue(r);if(r.n)r.n--}}
+ const enc=new TextEncoder;return[...out,'END:VCALENDAR'].map(l=>{let s='',n=0;for(const ch of l){const b=enc.encode(ch).length;if(n+b>73){s+='\r\n ';n=1}s+=ch;n+=b}return s}).join('\r\n')+'\r\n'}
+
 /* ---------- رویدادها ---------- */
 const A={
  tab(d){tab=d.v;q='';render();top0()},
@@ -201,7 +229,7 @@ const A={
  date(){const j=g2j(F.date);P={y:j[0],m:j[1]};cal()},back(){form()},day(d){F.date=d.v;form()},
  cp(){P.pick=!P.pick;cal()},cm(d){P.m=+d.v;P.pick=false;cal()},
  cn(d){if(P.pick)P.y+=+d.d;else{const k=P.y*12+P.m-1+ +d.d;P.y=Math.floor(k/12);P.m=k%12+1}cal()},
- save(){if(!F.a){const x=D.querySelector('.amt');x.classList.remove('bad');void x.offsetWidth;x.classList.add('bad');$('#amt').focus();return}
+ save(){if(F.rem)return A.remS();if(F.pay)return A.remOk();if(!F.a){const x=D.querySelector('.amt');x.classList.remove('bad');void x.offsetWidth;x.classList.add('bad');$('#amt').focus();return}
   const t={...F,desc:F.desc.trim()};close();mk=mkey(t.date);
   if(t.id)change('تغییرات ذخیره شد',()=>S.tx=S.tx.map(x=>x.id===t.id?t:x));else change(t.type==='in'?'درآمد ثبت شد':'هزینه ثبت شد',()=>{t.id=newId();t.at=Date.now();S.tx.push(t);S.lastBy=t.by})},
  del(){const id=F.id;close();change('تراکنش حذف شد',()=>S.tx=S.tx.filter(x=>x.id!==id))},
@@ -223,6 +251,21 @@ const A={
   <section class="card"><h2>۲. یک بار دیگر برای «موجودی»</h2><p>بعضی بانک‌ها، مثل بلو، به جای «مانده» می‌نویسند «موجودی». همین مراحل را تکرار کنید و در مرحله‌ی ۴ بنویسید: <b>موجودی</b></p></section>
   <section class="card"><h2>۳. استفاده</h2>${l(['بعد از آمدن پیامک بانک، حساب خانه را باز کنید.','«از پیامک» و بعد «چسباندن پیامک کپی‌شده» را بزنید.',`اگر آیفون ${e('Paste')} را نشان داد، آن را هم بزنید.`,'مبلغ و دسته را ببینید و ثبت کنید.'])}</section>
   <section class="card"><h2>خوب است بدانید</h2><ul class="steps dot"><li><span>فقط آخرین پیامک کپی می‌ماند. اگر دو پیامک پشت سر هم آمد، اولی را دستی کپی کنید.</span></li><li><span>هر پیامکی که این کلمه را داشته باشد کپی می‌شود، حتی اگر از بانک نباشد.</span></li><li><span>نام گزینه‌ها ممکن است در آیفون شما کمی فرق کند.</span></li><li><span>اگر چیزی کپی نشد، مرحله‌ی ۸ را دوباره ببینید؛ کادر نباید خالی باشد.</span></li></ul></section></div>`)},
+ rems(){F=null;const l=byDue();if(C&&remOff)window.remRetry?.();
+  open(top_('یادآورها')+`<div class="sb">${l.length?`<section class="card">${l.map(remRow).join('')}</section>`:empty('bell','برای قسط، شارژ ساختمان، قبض و هر پرداخت دیگر یادآور بگذارید. موعدهای نزدیک در صفحه‌ی خانه دیده می‌شود.')}${C&&remOff&&l.length?'<small>این یادآورها فعلاً فقط روی همین گوشی است. بعد از به‌روز شدن Rules در Firebase برای همه‌ی اعضا دیده می‌شود.</small>':''}${l.length?`<button class="btn soft" data-act="remC">${ic('cal')}اعلان روی گوشی</button>`:''}</div><div class="sf"><button class="btn" data-act="remE">افزودن یادآور</button></div>`,1)},
+ remE(d){const r=d.id&&S.rem.find(x=>x.id===d.id);F=r?{...r,rem:1,desc:r.title,was:r.date}:{rem:1,a:0,cat:OTHER,date:today(),desc:'',rep:'m',n:0};form()},
+ remT(d){const t=RT[d.v];F.desc=t[0];if(cats('out').some(c=>c[0]===t[1]))F.cat=t[1];redraw()},
+ remR(d){F.rep=d.v;if(!d.v)F.n=0;redraw()},
+ remS(){const t=F.desc.trim();if(!t){$('#rM').textContent='عنوان را بنویسید.';$('#desc').focus();return}
+  const r=goodRem([{...F,id:F.id||newId(),title:t,day:F.was===F.date?F.day:g2j(F.date)[2]}])[0],old=!!F.id;change(old?'یادآور ذخیره شد':'یادآور اضافه شد',()=>{S.rem=S.rem.filter(x=>x.id!==r.id);S.rem.push(r)});A.rems()},
+ remD(){const id=F.id;change('یادآور حذف شد',()=>S.rem=S.rem.filter(x=>x.id!==id));A.rems()},
+ remP(d){const r=S.rem.find(x=>x.id===d.id);if(!r)return;ask(esc(r.title),`<div class="amt"><input id="amt" inputmode="numeric" autocomplete="off" placeholder="۰" aria-label="مبلغ به تومان" value="${r.a?fa(r.a):''}"><small>تومان</small></div><p>${ends(r)?'این آخرین موعد است و یادآور بعد از آن حذف می‌شود.':'موعد بعدی: '+dfull(nextDue(r))}</p><button class="lnk" data-act="remK">قبلاً ثبت کرده‌ام؛ فقط برو به موعد بعدی</button>`,'ثبت هزینه','remOk');F={pay:r.id,a:r.a};if(!r.a)$('#amt').focus()},
+ remOk(){if(!F.a){const x=D.querySelector('.amt');x.classList.remove('bad');void x.offsetWidth;x.classList.add('bad');$('#amt').focus();return}
+  const r=S.rem.find(x=>x.id===F.pay),a=F.a;close();if(!r)return;mk=mkey(today());change('پرداخت ثبت شد',()=>{S.tx.push({id:newId(),at:Date.now(),type:'out',a,cat:r.cat,date:today(),desc:r.title,by:defBy()});remMove(r)})},
+ remK(){const r=S.rem.find(x=>x.id===F.pay);close();if(r)change(ends(r)?'یادآور تمام شد':'به موعد بعدی رفت',()=>remMove(r))},
+ remC(){const B=window.AndroidBridge;if(B&&!B.calendar)return ask('اعلان روی گوشی','<p>برای این امکان باید نسخه‌ی جدید فایل اندروید (APK) را نصب کنید.</p>','باشه','rems');
+  ask('اعلان روی گوشی','<p>موعدهای یک سال آینده به تقویم خود گوشی اضافه می‌شود. تقویم یک روز قبل و ساعت ۹ صبح همان روز اعلان می‌دهد، حتی وقتی این برنامه بسته است.</p><small>اگر بعداً یادآوری را عوض یا حذف کردید، موعدهای قبلی در تقویم گوشی می‌ماند و باید خودتان آن‌ها را پاک کنید.</small>','افزودن به تقویم گوشی','remX')},
+ remX(){const t=icsAll();close();if(window.AndroidBridge){window.AndroidBridge.calendar(t);return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/calendar;charset=utf-8'}));a.download='yadavar.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('فایل تقویم را باز و تأیید کنید')},
  budS(){const v=num($('#bud').value);close();change('بودجه ذخیره شد',()=>S.budget=v)},
  member(d){const m=S.members.find(x=>x.id===d.id),acc=C&&m?.uid;ask(m?'ویرایش عضو':'عضو جدید',`<label class="fld">${ic('users')}<input id="mn" data-id="${m?esc(m.id):0}" maxlength="30" placeholder="نام عضو" autocomplete="off" value="${esc(m?.name)}"></label>${m?acc?(C.owner&&m.uid!==C.uid?'<button class="btn bad" id="kick" data-act="kick">قطع دسترسی این عضو</button><small>گوشی او دیگر حساب خانه را نمی‌بیند. تراکنش‌هایش می‌ماند.</small><p class="out" id="mE" role="alert"></p>':''):'<small>با حذف عضو، تراکنش‌های او باقی می‌ماند.</small>':''}`,'ذخیره','memS',m&&!acc&&S.members.length>1?`<button class="btn del" data-act="memD" aria-label="حذف عضو">${ic('trash')}</button>`:'');$('#mn').focus()},
  memS(){const e=$('#mn'),n=e.value.trim(),id=e.dataset.id==='0'&&!S.members.some(m=>m.id==='0')?'':e.dataset.id;if(!n)return e.focus();close();change(id?'نام تغییر کرد':'عضو اضافه شد',()=>id?S.members.find(m=>m.id===id).name=n:S.members.push({id:newId(),name:n}))},
@@ -245,6 +288,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 document.addEventListener('input',e=>{const t=e.target;
  if(t.id==='amt'||t.id==='bud'){const v=num(t.value);t.value=v?fa(v):'';if(t.id==='amt')F.a=v}
  else if(t.id==='desc')F.desc=t.value;
+ else if(t.id==='remN'){const v=Math.min(num(t.value),999);t.value=v?fd(v):'';F.n=v}
  else if(t.id==='q'){q=t.value;$('#rows').innerHTML=rows()}
  else if(t.id==='smsT'){SMS=parseSms(t.value);smsList()}});
 /* ---------- صفحه‌کلید: کادری که در آن می‌نویسید همیشه بالای صفحه‌کلید دیده شود ---------- */

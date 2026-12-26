@@ -139,6 +139,21 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> { getWindow().setStatusBarColor(Color.parseColor(c)); getWindow().setNavigationBarColor(Color.parseColor(c)); });
         }
 
+        /** فایل تقویم یادآورها را به برنامه‌ی تقویم گوشی می‌دهد. */
+        @JavascriptInterface
+        public void calendar(String ics) {
+            runOnUiThread(() -> {
+                try (java.io.FileOutputStream o = openFileOutput(IcsProvider.FILE, MODE_PRIVATE)) {
+                    o.write(ics.getBytes("UTF-8"));
+                } catch (Exception e) { return; }
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(IcsProvider.URI, "text/calendar").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                } catch (Exception e) {
+                    android.widget.Toast.makeText(MainActivity.this, "برنامه‌ی تقویمی که فایل را باز کند پیدا نشد", android.widget.Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
         @JavascriptInterface
         public boolean canAuth() {
             return ((KeyguardManager) getSystemService(KEYGUARD_SERVICE)).isDeviceSecure();

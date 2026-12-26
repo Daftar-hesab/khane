@@ -6,7 +6,7 @@ const CFG=window.FIREBASE_CONFIG,APP_URL=location.origin+location.pathname.repla
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let fbp=null,AU=null,FS=null,GEN=0,unsub=[],live=false,mem=[],fly=new Map,need=false,claimed=false;
 const rid=n=>{const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';let s='';while(s.length<n)for(const x of crypto.getRandomValues(new Uint8Array(n*2)))if(x<248&&s.length<n)s+=a[x%62];return s};
-const fb=()=>fbp=fbp||new Promise((ok,no)=>{const s=document.createElement('script');s.src='firebase.js?v=17';s.onload=()=>{try{const x=FB.start(CFG);AU=x.auth;FS=x.fs;FB.emu?.(AU,FS);const u=FB.onAuthStateChanged(AU,()=>{u();ok()})}catch(e){no(e)}};s.onerror=()=>{fbp=null;no({code:'unavailable'})};document.head.append(s)});
+const fb=()=>fbp=fbp||new Promise((ok,no)=>{const s=document.createElement('script');s.src='firebase.js?v=18';s.onload=()=>{try{const x=FB.start(CFG);AU=x.auth;FS=x.fs;FB.emu?.(AU,FS);const u=FB.onAuthStateChanged(AU,()=>{u();ok()})}catch(e){no(e)}};s.onerror=()=>{fbp=null;no({code:'unavailable'})};document.head.append(s)});
 const wait=(p,ms=25000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),ms))]);
 const at=(...p)=>FB.doc(FS,'homes',...p);
 const mine=()=>C&&S.members.find(m=>m.uid===C.uid);
@@ -18,6 +18,7 @@ const ERR=e=>{const c=String(e?.code||'');console.error(e);
 const body=(t,d)=>{const o={type:t.type,a:t.a,cat:t.cat,date:t.date,desc:t.desc||'',by:String(t.by),at:t.at||0,d:!!d,e:Date.now()};if(t.sms)o.sms=t.sms;return o};
 function push(ops){for(const o of ops){
   if(o.k==='tx')C.out[o.id]=body(o.new||o.old,!o.new);
+  else if(o.k==='rem'){(C.rl=C.rl||{})[o.id]=o.new||0;remSend(o.id)}
   else if(o.k==='cats'){if(FS)FB.setDoc(at(C.hid,'meta','cats'),{v:JSON.stringify(o.new)}).catch(e=>{if(e.code==='permission-denied'){catsOff=true;S.cats=catsSrv;save();render();if(D.open&&E)catsHelp()}else refused(e)})}
   else if(FS){const p=o.k==='budget'?FB.setDoc(at(C.hid,'meta','budget'),{v:o.new}):o.new?FB.setDoc(at(C.hid,'people',o.id),{name:o.new.name,uid:o.new.uid||''}):FB.deleteDoc(at(C.hid,'people',o.id));p.catch(refused)}}
  save();if(FS&&AU.currentUser)ops.forEach(o=>o.k==='tx'&&send(o.id))}
@@ -45,20 +46,26 @@ function listen(){stop();const g=GEN,h=C.hid,on=(r,f,o={})=>unsub.push(FB.onSnap
    const pend=new Set(s.docs.filter(d=>d.metadata.hasPendingWrites).map(d=>d.id));Object.keys(C.out).forEach(id=>pend.has(id)||send(id))}
   save();soft()},{includeMetadataChanges:true});
  on(FB.collection(FS,'homes',h,'people'),s=>{if(s.empty&&s.metadata.fromCache)return;S.members=s.docs.map(d=>({id:d.id,name:String(d.data().name),uid:d.data().uid||''}));if(!S.members.length)S.members=[{id:'0',name:'خانه'}];save();soft();if(!s.metadata.fromCache&&!mine()&&!claimed&&!D.open)claim()},{includeMetadataChanges:true});
- catsOn(h,g);
+ catsOn(h,g);remOn(h,g);
  on(at(h,'meta','budget'),s=>{if(s.exists()){S.budget=+s.data().v||0;save();soft()}});
  on(FB.collection(FS,'homes',h,'members'),s=>{mem=s.docs.map(d=>d.id)})}
 // شنونده‌ی دسته‌ها جداست تا اگر قوانین Firebase هنوز به‌روز نشده، بقیه‌ی برنامه عادی کار کند
 let catsSrv=null;
 function catsOn(h,g){catsSrv=S.cats||null;return new Promise(ok=>{unsub.push(FB.onSnapshot(at(h,'meta','cats'),s=>{if(g!==GEN||!C)return ok();if(!s.exists()){if(!s.metadata.fromCache){catsOff=false;ok()}return}
   try{const v=goodCats(JSON.parse(s.data().v));if(v){S.cats=v;if(!s.metadata.hasPendingWrites)catsSrv=v;save();soft()}}catch(e){}if(!s.metadata.fromCache){catsOff=false;ok()}},e=>{if(g===GEN)catsOff=e.code==='permission-denied';ok()}))})}
+// یادآورها: هر کدام یک سند. C.rl = تغییراتی که سرور هنوز نپذیرفته (مثلاً چون قوانین Firebase قدیمی است)
+function remSend(id){const v=C.rl?.[id],me=C;if(v===undefined||!FS||!AU.currentUser)return;const r=at(C.hid,'rem',id);let d=0;if(v){const{id:_,...b}=v;d=b}
+ (d?FB.setDoc(r,d):FB.deleteDoc(r)).then(()=>{if(C===me&&C.rl[id]===v){delete C.rl[id];save()}},e=>{if(C!==me)return;if(e.code==='permission-denied')remOff=true;else console.error(e)})}
+function remOn(h,g){let first=true;unsub.push(FB.onSnapshot(FB.collection(FS,'homes',h,'rem'),{includeMetadataChanges:true},s=>{if(g!==GEN||!C)return;if(s.empty&&s.metadata.fromCache)return;const m=new Map(goodRem(s.docs.map(d=>({...d.data(),id:d.id}))).map(r=>[r.id,r])),rl=C.rl||{};
+  for(const id in rl)rl[id]?m.set(id,rl[id]):m.delete(id);S.rem=[...m.values()];if(!s.metadata.fromCache){remOff=false;if(first){first=false;Object.keys(rl).forEach(remSend)}}save();soft()},e=>{if(g===GEN)remOff=e.code==='permission-denied'}))}
+let remT0=0;window.remRetry=()=>{if(FS&&AU.currentUser&&Date.now()-remT0>5000){remT0=Date.now();remOn(C.hid,GEN)}};
 function catsHelp(){open(top_('دسته‌ها')+`<div class="sb"><p style="font-weight:600">یک کار یک‌باره مانده است.</p><p>${C.owner?'برای ذخیره‌ی دسته‌ها باید متن تازه‌ی Rules در Firebase گذاشته شود. بعد از آن «دوباره امتحان کن» را بزنید.':'برای تغییر دسته‌ها، سازنده‌ی حساب خانه باید تنظیمات Firebase را به‌روز کند.'}</p><p class="out" id="cH" role="alert"></p></div><div class="sf"><button class="btn" data-act="catsTry">دوباره امتحان کن</button></div>`)}
 A.catsTry=async(d,b)=>{b.disabled=true;await Promise.race([catsOn(C.hid,GEN),new Promise(r=>setTimeout(r,12000))]);if(!C||!D.open)return;if(catsOff){b.disabled=false;$('#cH').textContent='هنوز فعال نشده. اگر همین الان Rules را عوض کرده‌اید، یک دقیقه‌ی دیگر امتحان کنید.'}else A.cats({})};
-function leave(){catsOff=false;stop();C=null;fly.clear();mem=[];claimed=false;LS.set(CK,null);LS.set(LK,null);lockClear();S=loadLocal();mk=mkey(today());fu='';if(D.open)close()}
+function leave(){catsOff=remOff=false;stop();C=null;fly.clear();mem=[];claimed=false;LS.set(CK,null);LS.set(LK,null);lockClear();S=loadLocal();mk=mkey(today());fu='';if(D.open)close()}
 function gone(){leave();gate('home','دسترسی شما به آن خانه قطع شده است.')}
 
 /* ---------- ورود، ساختن و پیوستن ---------- */
-async function connect(hid,owner,uid){C={hid,uid,owner,cur:0,out:{}};S={tx:[],members:[{id:'0',name:'خانه'}],budget:0,lastBy:''};need=false;save();tab='home';render();listen()}
+async function connect(hid,owner,uid){C={hid,uid,owner,cur:0,out:{}};S={tx:[],members:[{id:'0',name:'خانه'}],budget:0,lastBy:'',rem:[]};need=false;save();tab='home';render();listen()}
 async function upload(hid,uid,name){const L=LS.get('hesab-khane-moved')?{tx:[],members:[{id:rid(12),name:'من'}],budget:0}:loadLocal(),one=L.members.length===1,w=[];
  L.members.forEach(m=>w.push([['people',String(m.id)],{name:(m.name==='من'&&name||m.name).slice(0,30),uid:one||m.name==='من'?uid:''}]));
  w.push([['meta','budget'],{v:L.budget||0}]);L.tx.forEach(t=>w.push([['tx',String(t.id)],{...body(t),cat:String(t.cat).slice(0,40),desc:String(t.desc||'').slice(0,200),u:FB.serverTimestamp()}]));

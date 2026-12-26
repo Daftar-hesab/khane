@@ -6,7 +6,7 @@ const CFG=window.FIREBASE_CONFIG,APP_URL=location.origin+location.pathname.repla
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let fbp=null,AU=null,FS=null,GEN=0,unsub=[],live=false,mem=[],fly=new Map,need=false,claimed=false;
 const rid=n=>{const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';let s='';while(s.length<n)for(const x of crypto.getRandomValues(new Uint8Array(n*2)))if(x<248&&s.length<n)s+=a[x%62];return s};
-const fb=()=>fbp??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='firebase.js?v=10';s.onload=()=>{try{const x=FB.start(CFG);AU=x.auth;FS=x.fs;FB.emu?.(AU,FS);const u=FB.onAuthStateChanged(AU,()=>{u();ok()})}catch(e){no(e)}};s.onerror=()=>{fbp=null;no({code:'unavailable'})};document.head.append(s)});
+const fb=()=>fbp=fbp||new Promise((ok,no)=>{const s=document.createElement('script');s.src='firebase.js?v=11';s.onload=()=>{try{const x=FB.start(CFG);AU=x.auth;FS=x.fs;FB.emu?.(AU,FS);const u=FB.onAuthStateChanged(AU,()=>{u();ok()})}catch(e){no(e)}};s.onerror=()=>{fbp=null;no({code:'unavailable'})};document.head.append(s)});
 const wait=(p,ms=25000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),ms))]);
 const at=(...p)=>FB.doc(FS,'homes',...p);
 const mine=()=>C&&S.members.find(m=>m.uid===C.uid);
@@ -84,7 +84,7 @@ function gate(scr,msg=''){G.scr=scr;const j=scr==='join',n=j||scr==='signup',mai
   ${m}<button class="btn" data-act="gGo">${j?'پیوستن به خانه':n?'ساخت حساب خانه':'ورود'}</button>${n?'<button class="lnk" data-act="gs" data-v="login">حساب دارم؛ ورود</button>':`<button class="lnk" data-act="reset">رمز را فراموش کرده‌ام</button>`}${n?`<small>${j?'':'فقط یک نفر از خانه حساب می‌سازد و بقیه را دعوت می‌کند. '}ایمیل واقعی بدهید؛ اگر رمز را فراموش کنید، لینک تغییر رمز به همان می‌آید. رمز ایمیل‌تان را این‌جا نزنید.</small>`:''}</form>${n||need?'':`<section class="card gf"><p style="font-weight:600">اولین بار است؟</p><button class="btn soft" data-act="gs" data-v="signup">ساخت حساب خانه</button><button class="btn soft" data-act="gs" data-v="join">کد دعوت دارم</button></section>`}`)+'</div>'}
 const keep=()=>{for(const[k,i]of[['code','gC'],['name','gN'],['email','gE']])if($('#'+i))G[k]=$('#'+i).value.trim()};
 const err=e=>{const m=$('#gM');m.className='out';m.textContent=e.msg||ERR(e);m.scrollIntoView({block:'nearest'})};
-const codeOf=()=>{const c=(G.code.match(/(?<![A-Za-z0-9])[A-Za-z0-9]{44}(?![A-Za-z0-9])/)||[])[0];if(!c)throw{msg:'کد دعوت کامل نیست.'};return c};
+const codeOf=()=>{const c=(G.code.match(/[A-Za-z0-9]+/g)||[]).find(x=>x.length===44);if(!c)throw{msg:'کد دعوت کامل نیست.'};return c};
 let busy=false;
 async function run(b,f){if(busy)return;busy=true;keep();document.activeElement?.blur();$('#gM').textContent='';const old=b.textContent;b.disabled=true;b.textContent='چند لحظه صبر کنید…';try{await f()}catch(e){if(gated()&&$('#gM'))err(e);else toast(e.msg||ERR(e))}finally{busy=false;b.disabled=false;b.textContent=old}}
 async function begin(){gate('wait');try{await wait(fb());if(!AU.currentUser)return gate('login');if(!await home())gate('home')}catch(e){gate('wait',ERR(e))}}

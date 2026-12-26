@@ -1,10 +1,11 @@
 @font-face{font-family:Vazirmatn;src:url(Vazirmatn.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{color-scheme:light dark;
---bg:light-dark(#f2f4f1,#0c1211);--card:light-dark(#fff,#16201e);--fill:light-dark(#e9edea,#22302d);
---ink:light-dark(#14211f,#eef4f2);--mut:light-dark(#5d6c69,#9bada9);--line:light-dark(#e6ebe8,#22302d);
---brand:light-dark(#0b4a45,#0d3f3b);--act:light-dark(#0b5f58,#47c2b3);--onact:light-dark(#fff,#06201d);
---out:light-dark(#c93a2e,#ff8478);--in:light-dark(#0a7a50,#55d39a);--gold:#ffc145;
---st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+--bg:#f2f4f1;--card:#fff;--fill:#e9edea;
+--ink:#14211f;--mut:#5d6c69;--line:#e6ebe8;
+--brand:#0b4a45;--act:#0b5f58;--onact:#fff;
+--out:#c93a2e;--in:#0a7a50;--gold:#ffc145;
+--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--fh:100vh}
+@supports (height:100dvh){:root{--fh:100dvh}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 Vazirmatn,Tahoma,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;overscroll-behavior-y:none}
@@ -54,7 +55,7 @@ small{font-size:13px;color:var(--mut)}
 .quick svg{width:52px;height:52px;padding:14px;border-radius:18px;background:var(--fill)}
 
 /* ردیف تراکنش */
-.ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none;color:light-dark(var(--c),color-mix(in srgb,var(--c) 60%,#fff));background:color-mix(in srgb,var(--c) 14%,var(--card))}
+.ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none;color:var(--c);background:var(--fill);background:color-mix(in srgb,var(--c) 14%,var(--card))}
 .tx{width:100%;display:flex;align-items:center;gap:12px;text-align:start;padding:10px 0}
 .tx+.tx,.set+.set{border-top:1px solid var(--line)}
 .tx .t{flex:1}
@@ -104,11 +105,11 @@ small{font-size:13px;color:var(--mut)}
 #nav .add svg{width:58px;height:58px;padding:15px;border-radius:21px;background:var(--gold);color:#2a1c00;margin-top:-26px;box-shadow:0 6px 16px #0003;stroke-width:2.6}
 
 /* برگه‌ی پایین */
-dialog{position:fixed;inset:auto 0 var(--kb,0px);margin:0 auto;width:100%;max-width:560px;border:0;padding:0;color:var(--ink);background:var(--bg);border-radius:28px 28px 0 0;max-height:calc(var(--vh,100dvh) - var(--st) - 12px);overflow:hidden;overscroll-behavior:contain}
+dialog{position:fixed;inset:auto 0 var(--kb,0px);margin:0 auto;width:100%;max-width:560px;border:0;padding:0;color:var(--ink);background:var(--bg);border-radius:28px 28px 0 0;max-height:calc(var(--vh,var(--fh)) - var(--st) - 12px);overflow:hidden;overscroll-behavior:contain}
 dialog:focus{outline:0}
 dialog::backdrop{background:#04100ea6}
 dialog[open]{display:flex;flex-direction:column;animation:up .24s cubic-bezier(.2,.8,.3,1)}
-dialog.full{height:calc(var(--vh,100dvh) - var(--st) - 12px)}
+dialog.full{height:calc(var(--vh,var(--fh)) - var(--st) - 12px)}
 /* صفحه‌کلید باز است: برگه بالای آن می‌نشیند (kb و vh در app.js) */
 html.kb{--sb:0px}
 html.kb #view{padding-bottom:calc(60px + var(--kh))}
@@ -125,7 +126,7 @@ body:has(dialog[open]){overflow:hidden}
 .btn{flex:1;min-height:54px;border-radius:18px;background:var(--act);color:var(--onact);font-weight:700;font-size:17px;padding:0 16px;display:flex;align-items:center;justify-content:center;gap:8px}
 .btn.soft{background:var(--fill);color:var(--ink)}
 .btn.del{flex:0 0 58px;background:color-mix(in srgb,var(--out) 14%,var(--bg));color:var(--out)}
-.btn.bad{background:var(--out);color:light-dark(#fff,#2b0602)}
+.btn.bad{background:var(--out);color:#fff}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--fill);border-radius:17px;padding:4px}
 .seg button{min-height:44px;border-radius:13px;font-weight:700}
 .seg .on{background:var(--card);box-shadow:0 1px 4px #0002}
@@ -140,7 +141,7 @@ body:has(dialog[open]){overflow:hidden}
 .cats button{display:grid;justify-items:center;align-content:start;gap:5px;font-size:13px;line-height:1.4;font-weight:500}
 .cats .ic{width:54px;height:54px;border-radius:18px}
 .cats .on{font-weight:700}
-.cats .on .ic{background:var(--c);color:light-dark(#fff,#0c1211)}
+.cats .on .ic{background:var(--c);color:#fff}
 .fld{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:4px 14px;min-height:56px;width:100%;text-align:start;color:var(--mut)}
 .fld>span,.fld>input{flex:1;color:var(--ink);font-weight:600}
 .fld input{border:0;background:none;outline:0;min-height:48px;font-weight:500}
@@ -173,7 +174,7 @@ textarea{width:100%;min-height:150px;border:0;border-radius:18px;background:var(
 
 #toast{position:fixed;inset:auto 16px calc(92px + var(--sb));z-index:9;max-width:528px;margin:auto;background:var(--ink);color:var(--bg);border-radius:18px;padding:6px 18px;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;font-size:15px;transform:translateY(200%);visibility:hidden;transition:transform .25s,visibility .25s}
 #toast.on{transform:none;visibility:visible}
-#toast button{color:light-dark(var(--gold),#8a5a00);font-weight:700;min-height:44px}
+#toast button{color:var(--gold);font-weight:700;min-height:44px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* صفحه‌ی شروع */
@@ -181,3 +182,9 @@ textarea{width:100%;min-height:150px;border:0;border-radius:18px;background:var(
 .gate img{border-radius:20px;display:block;margin:0 auto 14px}.gate h1{font-size:26px;font-weight:800}.gate p{color:#cfe3e0}
 .gf{display:grid;gap:14px}.gf h2{font-size:19px;font-weight:800}.gf .fld{background:var(--fill)}.gf #gM:empty{display:none}
 .lnk{color:var(--act);font-weight:600;min-height:44px;padding:0 12px}
+/* تیره؛ به جای light-dark() تا روی گوشی‌های قدیمی‌تر هم درست باشد */
+@media (prefers-color-scheme:dark){:root{--bg:#0c1211;--card:#16201e;--fill:#22302d;--ink:#eef4f2;--mut:#9bada9;--line:#22302d;--brand:#0d3f3b;--act:#47c2b3;--onact:#06201d;--out:#ff8478;--in:#55d39a}
+.ic{color:color-mix(in srgb,var(--c) 60%,#fff)}
+.btn.bad{color:#2b0602}
+.cats .on .ic{color:#0c1211}
+#toast button{color:#8a5a00}}

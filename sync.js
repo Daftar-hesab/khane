@@ -6,7 +6,7 @@ const CFG=window.FIREBASE_CONFIG,APP_URL=location.origin+location.pathname.repla
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let fbp=null,AU=null,FS=null,GEN=0,unsub=[],live=false,mem=[],fly=new Map,need=false,claimed=false;
 const rid=n=>{const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';let s='';while(s.length<n)for(const x of crypto.getRandomValues(new Uint8Array(n*2)))if(x<248&&s.length<n)s+=a[x%62];return s};
-const fb=()=>fbp=fbp||new Promise((ok,no)=>{const s=document.createElement('script');s.src='firebase.js?v=28';s.onload=()=>{try{const x=FB.start(CFG);AU=x.auth;FS=x.fs;FB.emu?.(AU,FS);const u=FB.onAuthStateChanged(AU,()=>{u();ok()})}catch(e){no(e)}};s.onerror=()=>{fbp=null;no({code:'unavailable'})};document.head.append(s)});
+const fb=()=>fbp=fbp||new Promise((ok,no)=>{const s=document.createElement('script');s.src='firebase.js?v=29';s.onload=()=>{try{const x=FB.start(CFG);AU=x.auth;FS=x.fs;FB.emu?.(AU,FS);const u=FB.onAuthStateChanged(AU,()=>{u();ok()})}catch(e){no(e)}};s.onerror=()=>{fbp=null;no({code:'unavailable'})};document.head.append(s)});
 const wait=(p,ms=25000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),ms))]);
 const at=(...p)=>FB.doc(FS,'homes',...p);
 const mine=()=>C&&S.members.find(m=>m.uid===C.uid);
@@ -23,15 +23,23 @@ function push(ops){for(const o of ops){
   else if(BOX[o.k]){const q=BOX[o.k].q;(C[q]=C[q]||{})[o.id]=o.new||0;boxSend(o.k,o.id)}
   else if(o.k==='cats'){if(FS)FB.setDoc(at(C.hid,'meta','cats'),{v:JSON.stringify(o.new)}).catch(e=>{if(e.code==='permission-denied'){catsOff=true;S.cats=catsSrv;save();render();if(D.open&&E)catsHelp()}else refused(e)})}
   else if(FS){const p=o.k==='budget'?FB.setDoc(at(C.hid,'meta','budget'),{v:o.new}):o.new?FB.setDoc(at(C.hid,'people',o.id),{name:o.new.name,uid:o.new.uid||''}):FB.deleteDoc(at(C.hid,'people',o.id));p.catch(refused)}}
- save();if(FS&&AU.currentUser)ops.forEach(o=>o.k==='tx'&&send(o.id))}
+ save();if(FS&&AU.currentUser)sendAll(ops.filter(o=>o.k==='tx').map(o=>o.id))}
+// تعداد زیاد (بازیابی پشتیبان یا برگشتن اینترنت) در بسته‌های 200تایی و پشت سر هم می‌رود؛ تک‌تک بسیار کند است
+async function sendAll(ids){if(ids.length<20)return ids.forEach(send);const g=GEN;
+ for(let i=0;i<ids.length;i+=200){if(g!==GEN||!C)return;const l=ids.slice(i,i+200).map(id=>[id,C.out[id]]).filter(([id,b])=>b&&fly.get(id)!==b.e);if(!l.length)continue;const w=FB.writeBatch(FS);for(const[id,b]of l){fly.set(id,b.e);w.set(at(C.hid,'tx',id),{...b,u:FB.serverTimestamp()})}
+  const done=()=>l.forEach(([id,b])=>{if(fly.get(id)===b.e)fly.delete(id)});
+  try{await w.commit();done();if(g!==GEN||!C)return;for(const[id,b]of l)if(C.out[id]?.e===b.e)delete C.out[id];calmSave()}
+  catch(e){done();if(g!==GEN||!C)return;if(e.code==='permission-denied'||e.code==='invalid-argument'){for(const[id,b]of l)if(C.out[id]?.e===b.e)delete C.out[id];refused(e)}return}}}
 function send(id){const b=C.out[id],g=GEN;if(!b||fly.get(id)===b.e)return;fly.set(id,b.e);
- FB.setDoc(at(C.hid,'tx',id),{...b,u:FB.serverTimestamp()}).then(()=>{if(fly.get(id)===b.e)fly.delete(id);if(g!==GEN||!C)return;if(C.out[id]?.e===b.e)delete C.out[id];save();soft()},
+ FB.setDoc(at(C.hid,'tx',id),{...b,u:FB.serverTimestamp()}).then(()=>{if(fly.get(id)===b.e)fly.delete(id);if(g!==GEN||!C)return;if(C.out[id]?.e===b.e)delete C.out[id];calmSave()},
   e=>{if(fly.get(id)===b.e)fly.delete(id);if(g!==GEN||!C)return;if(e.code==='permission-denied'||e.code==='invalid-argument'){if(C.out[id]?.e===b.e)delete C.out[id];refused(e)}})}
 function refused(e){if(!C)return;console.error(e);toast(L('یک تغییر ذخیره نشد؛ اطلاعات دوباره از حساب خانه خوانده شد'));C.cur=0;save();listen()}
 
 /* ---------- دریافت ---------- */
 const clean=(id,x)=>(x.type==='in'||x.type==='out')&&+x.a>0&&/^\d{4}-\d\d-\d\d$/.test(x.date)?{id,type:x.type,a:+x.a,cat:String(x.cat||'سایر'),date:x.date,desc:String(x.desc||''),by:String(x.by),at:+x.at||0,...(x.sms?{sms:String(x.sms)}:{})}:null;
 const soft=()=>{if(!C||need)return;if(document.activeElement?.id==='q')$('#rows').innerHTML=rows();else render()};
+// وقتی صدها ثبت با هم می‌رسد، ذخیره و نمایش هر 300 هزارم ثانیه یک بار انجام می‌شود
+let calmT=0,calmAt=0;const calmSave=()=>{if(calmT)return;const go=()=>{calmT=0;calmAt=Date.now();if(C){save();soft()}},d=300-(Date.now()-calmAt);d>0?calmT=setTimeout(go,d):go()};
 function stop(){GEN++;unsub.forEach(f=>f());unsub=[];live=false}
 function listen(){stop();const g=GEN,h=C.hid,on=(r,f,o={})=>unsub.push(FB.onSnapshot(r,o,s=>{if(g===GEN&&C)f(s)},e=>{if(g!==GEN||!C)return;console.error(e);live=false;soft();setTimeout(()=>{if(g===GEN&&C)listen()},e.code==='permission-denied'?15000:4000)}));
  let full=!C.cur;const col=FB.collection(FS,'homes',h,'tx');
@@ -45,8 +53,8 @@ function listen(){stop();const g=GEN,h=C.hid,on=(r,f,o={})=>unsub.push(FB.onSnap
    const t=x.d?null:clean(d.id,x);t?map.set(d.id,t):map.delete(d.id)}
   S.tx=[...map.values()];
   if(server){live=true;for(const d of s.docs){const u=d.metadata.hasPendingWrites?0:d.data().u?.toMillis?.()||0;if(u>C.cur)C.cur=u}
-   const pend=new Set(s.docs.filter(d=>d.metadata.hasPendingWrites).map(d=>d.id));Object.keys(C.out).forEach(id=>pend.has(id)||send(id))}
-  save();soft()},{includeMetadataChanges:true});
+   const pend=new Set(s.docs.filter(d=>d.metadata.hasPendingWrites).map(d=>d.id));sendAll(Object.keys(C.out).filter(id=>!pend.has(id)))}
+  calmSave()},{includeMetadataChanges:true});
  on(FB.collection(FS,'homes',h,'people'),s=>{if(s.empty&&s.metadata.fromCache)return;S.members=s.docs.map(d=>({id:d.id,name:String(d.data().name),uid:d.data().uid||''}));if(!S.members.length)S.members=[{id:'0',name:L('خانه')}];save();soft();if(!s.metadata.fromCache&&!mine()&&!claimed&&!D.open)claim()},{includeMetadataChanges:true});
  catsOn(h,g);remOn(h,g);boxOn('plan',g);boxOn('own',g);
  on(at(h,'meta','budget'),s=>{if(s.exists()){S.budget=+s.data().v||0;save();soft()}});
@@ -57,14 +65,14 @@ function catsOn(h,g){catsSrv=S.cats||null;return new Promise(ok=>{unsub.push(FB.
   try{const v=goodCats(JSON.parse(s.data().v));if(v){S.cats=v;if(!s.metadata.hasPendingWrites)catsSrv=v;save();soft()}}catch(e){}if(!s.metadata.fromCache){catsOff=false;ok()}},e=>{if(g===GEN)catsOff=e.code==='permission-denied';ok()}))})}
 // یادآورها: هر کدام یک سند. C.rl = تغییراتی که سرور هنوز نپذیرفته (مثلاً چون قوانین Firebase قدیمی است)
 function remSend(id){const v=C.rl?.[id],me=C;if(v===undefined||!FS||!AU.currentUser)return;const r=at(C.hid,'rem',id);let d=0;if(v){const{id:_,...b}=v;d=b}
- (d?FB.setDoc(r,d):FB.deleteDoc(r)).then(()=>{if(C===me&&C.rl[id]===v){delete C.rl[id];save();soft()}},e=>{if(C!==me)return;if(e.code==='permission-denied')remOff=true;else console.error(e)})}
+ (d?FB.setDoc(r,d):FB.deleteDoc(r)).then(()=>{if(C===me&&C.rl[id]===v){delete C.rl[id];calmSave()}},e=>{if(C!==me)return;if(e.code==='permission-denied')remOff=true;else console.error(e)})}
 function remOn(h,g){let first=true;unsub.push(FB.onSnapshot(FB.collection(FS,'homes',h,'rem'),{includeMetadataChanges:true},s=>{if(g!==GEN||!C)return;if(s.empty&&s.metadata.fromCache)return;const m=new Map(goodRem(s.docs.map(d=>({...d.data(),id:d.id}))).map(r=>[r.id,r])),rl=C.rl||{};
   for(const id in rl)rl[id]?m.set(id,rl[id]):m.delete(id);S.rem=[...m.values()];if(!s.metadata.fromCache){remOff=false;if(first){first=false;Object.keys(rl).forEach(remSend)}}save();soft()},e=>{if(g===GEN)remOff=e.code==='permission-denied'}))}
 // هدف‌ها، بدهی‌ها و قلک: هر کدام یک سند با یک متن؛ مثل یادآورها تا پذیرفته شدن در صف می‌مانند.
 // plan برای همه‌ی اعضا زیر خانه است و own (قلک شخصی) زیر users خود کاربر که هیچ عضو دیگری به آن دسترسی ندارد
 const BOX={plan:{q:'pl',path:()=>['homes',C.hid,'plan'],good:goodPlan,off:v=>planOff=v},own:{q:'ol',path:()=>['users',C.uid,'own'],good:goodOwn,off:v=>ownOff=v}};
 function boxSend(k,id){const b=BOX[k],v=C[b.q]?.[id],me=C;if(v===undefined||!FS||!AU.currentUser)return;const r=FB.doc(FS,...b.path(),id);let d=null;if(v){const{id:_,o:_o,...x}=v;d={v:JSON.stringify(x)}}
- (d?FB.setDoc(r,d):FB.deleteDoc(r)).then(()=>{if(C===me&&C[b.q][id]===v){delete C[b.q][id];save();soft()}},e=>{if(C!==me)return;if(e.code==='permission-denied')b.off(true);else console.error(e)})}
+ (d?FB.setDoc(r,d):FB.deleteDoc(r)).then(()=>{if(C===me&&C[b.q][id]===v){delete C[b.q][id];calmSave()}},e=>{if(C!==me)return;if(e.code==='permission-denied')b.off(true);else console.error(e)})}
 function boxOn(k,g){const b=BOX[k];let first=true;unsub.push(FB.onSnapshot(FB.collection(FS,...b.path()),{includeMetadataChanges:true},s=>{if(g!==GEN||!C)return;if(s.empty&&s.metadata.fromCache)return;const m=new Map(b.good(s.docs.map(d=>{try{return{...JSON.parse(d.data().v),id:d.id}}catch(e){return null}})).map(r=>[r.id,r])),q=C[b.q]||{};
   for(const id in q)q[id]?m.set(id,q[id]):m.delete(id);S[k]=[...m.values()];if(!s.metadata.fromCache){b.off(false);if(first){first=false;Object.keys(q).forEach(id=>boxSend(k,id))}}save();soft()},e=>{if(g===GEN)b.off(e.code==='permission-denied')}))}
 const boxT={},boxRetry=k=>{if(FS&&AU.currentUser&&Date.now()-(boxT[k]||0)>5000){boxT[k]=Date.now();boxOn(k,GEN)}};window.planRetry=()=>boxRetry('plan');window.ownRetry=()=>boxRetry('own');

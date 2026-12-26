@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -23,6 +24,7 @@ public class MainActivity extends Activity {
             + "<body style='margin:0;height:100vh;display:grid;place-content:center;gap:20px;text-align:center;padding:24px;box-sizing:border-box;background:#0b4a45;color:#fff;font:18px/1.8 sans-serif'>"
             + "<div>برنامه باز نشد.<br>اینترنت را وصل کنید و دوباره بزنید.</div>"
             + "<a href='" + APP + "' style='background:#ffc145;color:#2a1c00;padding:12px;border-radius:16px;text-decoration:none;font-weight:bold'>دوباره امتحان کن</a>";
+    static long lastGone;
     WebView web;
 
     static boolean ours(Uri u) {
@@ -48,6 +50,15 @@ public class MainActivity extends Activity {
                 if (ours(r.getUrl())) return false;
                 // آدرس‌های دیگر بیرون از برنامه باز می‌شوند تا به Bridge دسترسی نداشته باشند
                 try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (Exception ignored) {}
+                return true;
+            }
+
+            /** گوشی کم‌حافظه ممکن است بخش نمایش را ببندد؛ به جای بسته شدن برنامه، صفحه از نو ساخته شود. */
+            @Override
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                long now = System.currentTimeMillis();
+                if (now - lastGone < 10000) finish(); else recreate();
+                lastGone = now;
                 return true;
             }
 

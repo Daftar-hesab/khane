@@ -94,7 +94,7 @@ small{font-size:13px;color:var(--mut)}
 
 /* تنظیمات */
 .set{width:100%;display:flex;align-items:center;gap:12px;min-height:60px;text-align:start;font-weight:600}
-.set>span:not(.av){flex:1}
+.set>span:not(.av):not(.ic){flex:1}
 .set small{display:block;font-weight:400;line-height:1.5}
 .set>svg:first-child{width:44px;height:44px;padding:11px;border-radius:14px;background:var(--fill);color:var(--act)}
 .set>svg:last-child{color:var(--mut);width:18px}
@@ -182,6 +182,9 @@ textarea{width:100%;min-height:150px;border:0;border-radius:18px;background:var(
 .gate img{border-radius:20px;display:block;margin:0 auto 14px}.gate h1{font-size:26px;font-weight:800}.gate p{color:#cfe3e0}
 .gf{display:grid;gap:14px}.gf h2{font-size:19px;font-weight:800}.gf .fld{background:var(--fill)}.gf #gM:empty{display:none}
 .lnk{color:var(--act);font-weight:600;min-height:44px;padding:0 12px}
+.sw,.ci{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;justify-items:center}
+.sw button{width:44px;height:44px;border-radius:50%}.sw .on{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink)}
+.ci .ic{width:48px;height:48px}.ci .on .ic{background:var(--c);color:#fff}.set>.ic{flex:none}
 /* تیره؛ به جای light-dark() تا روی گوشی‌های قدیمی‌تر هم درست باشد */
 @media (prefers-color-scheme:dark){:root{--bg:#0c1211;--card:#16201e;--fill:#22302d;--ink:#eef4f2;--mut:#9bada9;--line:#22302d;--brand:#0d3f3b;--act:#47c2b3;--onact:#06201d;--out:#ff8478;--in:#55d39a}
 .ic{color:color-mix(in srgb,var(--c) 60%,#fff)}

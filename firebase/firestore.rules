@@ -62,6 +62,11 @@ service cloud.firestore {
           && request.resource.data.v is number && request.resource.data.v >= 0;
       }
 
+      match /meta/cats {
+        allow read: if isMember(h);
+        allow create, update: if isMember(h) && request.resource.data.keys().hasOnly(['v']) && str(request.resource.data.v, 12000);
+      }
+
       match /tx/{t} {
         allow read: if isMember(h);
         allow create, update: if isMember(h)

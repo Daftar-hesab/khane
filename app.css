@@ -48,7 +48,8 @@ small{font-size:13px;color:var(--mut)}
 .head button{color:var(--act);font-weight:600;font-size:14px;min-height:44px;margin-block:-10px;padding-inline:6px}
 .meter{height:12px;border-radius:6px;background:var(--fill);overflow:hidden;margin:4px 0 8px}
 .meter i{display:block;height:100%;border-radius:6px;background:var(--act)}
-.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.btn:disabled{opacity:.6}
+.quick{order:-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
 .quick button{display:grid;justify-items:center;gap:6px;font-size:14px;font-weight:600;padding:4px 0}
 .quick svg{width:52px;height:52px;padding:14px;border-radius:18px;background:var(--fill)}
 

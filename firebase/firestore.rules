@@ -1,0 +1,80 @@
+rules_version = '2';
+// قوانین امنیتی «حساب خانه»: هر خانه فقط برای اعضای خودش قابل دیدن و تغییر است.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function me() { return request.auth.uid; }
+    function home(h) { return /databases/$(db)/documents/homes/$(h); }
+    function isMember(h) { return request.auth != null && exists(/databases/$(db)/documents/homes/$(h)/members/$(me())); }
+    function isOwner(h) { return request.auth != null && get(home(h)).data.owner == me(); }
+    function str(v, n) { return v is string && v.size() <= n; }
+
+    match /users/{uid} {
+      allow get, delete: if request.auth != null && me() == uid;
+      allow create, update: if request.auth != null && me() == uid
+        && request.resource.data.keys().hasOnly(['home']) && str(request.resource.data.home, 40);
+    }
+
+    match /homes/{h} {
+      allow get: if isMember(h) || (request.auth != null && resource != null && resource.data.owner == me());
+      allow create: if request.auth != null && h.matches('^[A-Za-z0-9]{20}$')
+        && request.resource.data.keys().hasOnly(['owner', 'created'])
+        && request.resource.data.owner == me() && request.resource.data.created is number;
+      allow list, update, delete: if false;
+
+      match /members/{uid} {
+        allow read: if isMember(h) || (request.auth != null && me() == uid);
+        allow create: if request.auth != null && me() == uid
+          && request.resource.data.keys().hasOnly(['email', 'created', 'code'])
+          && str(request.resource.data.email, 320) && request.resource.data.created is number
+          && (isOwner(h)
+            || (str(request.resource.data.code, 24)
+              && exists(/databases/$(db)/documents/homes/$(h)/invites/$(request.resource.data.code))
+              && get(/databases/$(db)/documents/homes/$(h)/invites/$(request.resource.data.code)).data.expires > request.time));
+        allow update: if false;
+        allow delete: if isOwner(h) && uid != me();
+      }
+
+      match /invites/{code} {
+        allow list, delete: if isOwner(h);
+        allow create: if isOwner(h) && code.matches('^[A-Za-z0-9]{24}$')
+          && request.resource.data.keys().hasOnly(['expires']) && request.resource.data.expires is timestamp
+          && request.resource.data.expires < request.time + duration.value(8, 'd');
+        allow get, update: if false;
+      }
+
+      match /people/{p} {
+        function okPerson() {
+          return request.resource.data.keys().hasOnly(['name', 'uid'])
+            && str(request.resource.data.name, 30) && request.resource.data.name.size() > 0
+            && str(request.resource.data.uid, 128);
+        }
+        allow read: if isMember(h);
+        allow create: if isMember(h) && okPerson() && request.resource.data.uid in ['', me()];
+        allow update: if isMember(h) && okPerson() && (request.resource.data.uid == resource.data.uid
+          || (resource.data.uid == '' && request.resource.data.uid == me())
+          || (request.resource.data.uid == '' && isOwner(h)));
+        allow delete: if isMember(h) && resource.data.uid == '';
+      }
+
+      match /meta/budget {
+        allow read: if isMember(h);
+        allow create, update: if isMember(h) && request.resource.data.keys().hasOnly(['v'])
+          && request.resource.data.v is number && request.resource.data.v >= 0;
+      }
+
+      match /tx/{t} {
+        allow read: if isMember(h);
+        allow create, update: if isMember(h)
+          && request.resource.data.keys().hasOnly(['type', 'a', 'cat', 'date', 'desc', 'by', 'at', 'sms', 'd', 'e', 'u'])
+          && request.resource.data.type in ['in', 'out']
+          && request.resource.data.a is number && request.resource.data.a > 0 && request.resource.data.a < 1000000000000
+          && str(request.resource.data.cat, 40) && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && str(request.resource.data.desc, 200) && str(request.resource.data.by, 60)
+          && request.resource.data.at is number && request.resource.data.e is number
+          && request.resource.data.d is bool && request.resource.data.u == request.time
+          && str(request.resource.data.get('sms', ''), 100);
+        allow delete: if false;
+      }
+    }
+  }
+}

@@ -6,7 +6,7 @@ const CFG=window.FIREBASE_CONFIG,APP_URL=location.origin+location.pathname.repla
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let fbp=null,AU=null,FS=null,GEN=0,unsub=[],live=false,mem=[],fly=new Map,need=false,claimed=false;
 const rid=n=>{const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';let s='';while(s.length<n)for(const x of crypto.getRandomValues(new Uint8Array(n*2)))if(x<248&&s.length<n)s+=a[x%62];return s};
-const fb=()=>fbp=fbp||new Promise((ok,no)=>{const s=document.createElement('script');s.src='firebase.js?v=34';s.onload=()=>{try{const x=FB.start(CFG);AU=x.auth;FS=x.fs;FB.emu?.(AU,FS);const u=FB.onAuthStateChanged(AU,()=>{u();ok()})}catch(e){no(e)}};s.onerror=()=>{fbp=null;no({code:'unavailable'})};document.head.append(s)});
+const fb=()=>fbp=fbp||new Promise((ok,no)=>{const s=document.createElement('script');s.src='firebase.js?v=35';s.onload=()=>{try{const x=FB.start(CFG);AU=x.auth;FS=x.fs;FB.emu?.(AU,FS);const u=FB.onAuthStateChanged(AU,()=>{u();ok()})}catch(e){no(e)}};s.onerror=()=>{fbp=null;no({code:'unavailable'})};document.head.append(s)});
 const wait=(p,ms=25000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),ms))]);
 const at=(...p)=>FB.doc(FS,'homes',...p);
 const mine=()=>C&&S.members.find(m=>m.uid===C.uid);
@@ -50,8 +50,16 @@ const clean=(id,x)=>(x.type==='in'||x.type==='out')&&+x.a>0&&/^\d{4}-\d\d-\d\d$/
 const soft=()=>{if(!C||need)return;if(document.activeElement?.id==='q')$('#rows').innerHTML=rows();else render()};
 // وقتی صدها ثبت با هم می‌رسد، ذخیره و نمایش هر 300 هزارم ثانیه یک بار انجام می‌شود
 let calmT=0,calmAt=0;const calmSave=()=>{if(calmT)return;const go=()=>{calmT=0;calmAt=Date.now();if(C){save();soft()}},d=300-(Date.now()-calmAt);d>0?calmT=setTimeout(go,d):go()};
-function stop(){GEN++;unsub.forEach(f=>f());unsub=[];live=false}
-function listen(){stop();const g=GEN,h=C.hid,on=(r,f,o={})=>unsub.push(FB.onSnapshot(r,o,s=>{if(g===GEN&&C)f(s)},e=>{if(g!==GEN||!C)return;console.error(e);live=false;soft();setTimeout(()=>{if(g===GEN&&C)listen()},e.code==='permission-denied'?15000:4000)}));
+function stop(){GEN++;unsub.forEach(f=>f());unsub=[];setLive(false)}
+/* وضعیت واقعی اتصال. گوشی وقتی برنامه مدتی کنار بوده یا شبکه عوض شده، اتصال قبلی را بی‌خبر از دست می‌دهد؛
+   kick اتصال را از نو می‌سازد تا هم ثبت‌های بقیه بیاید و هم ثبت‌های مانده برود */
+let downAt=Date.now(),pendAt=0,pendN=0,kickAt=0,awayAt=0;
+function setLive(v){if(v){live=true;downAt=0;if(C)C.ok=Date.now()}else if(live||!downAt){live=false;downAt=Date.now();setTimeout(soft,10500)}}
+const lost=()=>!!C&&!live&&downAt>0&&Date.now()-downAt>10000,stuck=()=>!!C&&waiting()>0&&pendAt>0&&Date.now()-pendAt>15000;
+async function kick(){if(!C||need||!FS||!AU.currentUser||Date.now()-kickAt<8000)return;kickAt=Date.now();try{await wait(FB.disableNetwork(FS),4000)}catch(e){}try{await wait(FB.enableNetwork(FS),4000)}catch(e){}if(C&&!need&&!unsub.length&&AU.currentUser?.uid===C.uid)listen()}
+function netTick(){if(!C||need||document.hidden)return;const p=waiting();if(!p)pendAt=0;else if(!pendAt||p<pendN)pendAt=Date.now();pendN=p;/* تا وقتی صف دارد کم می‌شود کاری نکن */if(lost()||stuck()){soft();if(navigator.onLine)kick()}}
+if(CFG){setInterval(netTick,20000);document.addEventListener('visibilitychange',()=>{if(document.hidden){awayAt=Date.now();return}const t=awayAt;awayAt=0;if(t&&Date.now()-t>10000)kick()});addEventListener('pageshow',e=>{if(e.persisted)kick()})}
+function listen(){stop();const g=GEN,h=C.hid,on=(r,f,o={})=>unsub.push(FB.onSnapshot(r,o,s=>{if(g===GEN&&C)f(s)},e=>{if(g!==GEN||!C)return;console.error(e);setLive(false);soft();setTimeout(()=>{if(g===GEN&&C)listen()},e.code==='permission-denied'?15000:4000)}));
  let full=!C.cur;const col=FB.collection(FS,'homes',h,'tx');
  on(at(h,'members',C.uid),s=>{if(!s.exists()&&!s.metadata.fromCache)gone()},{includeMetadataChanges:true});
  on(full?col:FB.query(col,FB.where('u','>',FB.Timestamp.fromMillis(C.cur-600000))),s=>{
@@ -62,7 +70,7 @@ function listen(){stop();const g=GEN,h=C.hid,on=(r,f,o={})=>unsub.push(FB.onSnap
    if(o&&d.metadata.hasPendingWrites&&(x.e||0)<o.e)continue;
    const t=x.d?null:clean(d.id,x);t?map.set(d.id,t):map.delete(d.id)}
   S.tx=[...map.values()];
-  if(server){live=true;for(const d of s.docs){const u=d.metadata.hasPendingWrites?0:d.data().u?.toMillis?.()||0;if(u>C.cur)C.cur=u}
+  if(!server)setLive(false);if(server){setLive(true);for(const d of s.docs){const u=d.metadata.hasPendingWrites?0:d.data().u?.toMillis?.()||0;if(u>C.cur)C.cur=u}
    const pend=new Set(s.docs.filter(d=>d.metadata.hasPendingWrites).map(d=>d.id));sendAll(Object.keys(C.out).filter(id=>!pend.has(id)))}
   calmSave()},{includeMetadataChanges:true});
  on(FB.collection(FS,'homes',h,'people'),s=>{if(s.empty&&s.metadata.fromCache)return;S.members=s.docs.map(d=>({id:d.id,name:String(d.data().name),uid:d.data().uid||''}));if(!S.members.length)S.members=[{id:'0',name:L('خانه')}];save();soft();if(!s.metadata.fromCache&&!mine()&&!claimed&&!D.open)claim()},{includeMetadataChanges:true});
@@ -143,6 +151,7 @@ const addMe=n=>change(L('نام شما ثبت شد'),()=>{S.members=S.members.fi
 Object.assign(A,{
  share0(){status()},
  gs(d){keep();gate(d.v)},
+ async relink(d,b){const m=$('#stM');b.disabled=true;m.className='';m.textContent=L('در حال وصل شدن…');kickAt=0;await kick();for(let i=0;i<20&&C&&!(live&&!waiting());i++)await new Promise(r=>setTimeout(r,500));if(!C||!m.isConnected)return;if(live&&!waiting())return status();const r=await netTest({code:'timeout'});if(m.isConnected){m.className='out';m.textContent=r.msg;b.disabled=false}},
  gRetry(){begin()},
  async reset(d,b){keep();run(b,async()=>{await wait(fb());await wait(FB.sendPasswordResetEmail(AU,G.email));const m=$('#gM');m.className='in';m.textContent=L('اگر با این ایمیل حساب داشته باشید، لینک تغییر رمز فرستاده شد. پوشه‌ی Spam را هم ببینید.')})},
  gGo(d,b){b=b||$('[data-act=gGo]');run(b,async()=>{const j=G.scr==='join',n=j||G.scr==='signup',p=$('#gP').value,code=j&&codeOf();if(n&&!G.name){$('#gN').focus();throw{msg:L('نام خودتان را بنویسید.')}}if(n&&p!==$('#gR').value)throw{msg:L('رمز و تکرار آن یکی نیستند.')};
@@ -172,7 +181,7 @@ Object.assign(A,{
  async logout(d,b){if(waiting()&&!b.dataset.sure){b.dataset.sure=1;$('#stM').textContent=L('{0} تغییر هنوز فرستاده نشده و با خروج از بین می‌رود. برای خروج دوباره بزنید.',fd(waiting()));return}
   try{await wait(fb());stop();await FB.signOut(AU)}catch(e){toast(ERR(e));if(C)listen();return}leave();G={scr:'login',name:'',email:'',code:''};gate('login')}});
 function status(){const w=waiting();open(top_(L('حساب مشترک خانه'))+`<div class="sb"><p class="${live&&!w?'in':''}" style="font-weight:600">${live&&!w?L('وصل و هماهنگ است.'):w?L('{0} تغییر در انتظار اینترنت است.',fd(w)):L('در حال وصل شدن…')}</p>
- ${C.owner?`<button class="btn" data-act="invite">${ic('user')}${L('دعوت عضو')}</button>`:`<small>${L('برای دعوت عضو تازه، از سازنده‌ی حساب خانه بخواهید.')}</small>`}<p id="stM" class="out" role="alert"></p><button class="btn soft" data-act="logout">${L('خروج از حساب')}</button></div>`)}
+ ${C.owner?`<button class="btn" data-act="invite">${ic('user')}${L('دعوت عضو')}</button>`:`<small>${L('برای دعوت عضو تازه، از سازنده‌ی حساب خانه بخواهید.')}</small>`}<p id="stM" class="out" role="alert"></p>${live&&!w?'':`<button class="btn soft" data-act="relink">${ic('restore')}${L('وصل شدن دوباره')}</button>`}<button class="btn soft" data-act="logout">${L('خروج از حساب')}</button></div>`)}
 
 if(CFG){if(C){render();fb().then(()=>{if(!C)return;if(AU.currentUser?.uid===C.uid)return listen();need=true;lockClear();if(D.open)close();gate('login')}).catch(e=>console.error(e))}else begin();
- addEventListener('online',()=>{if(!C&&G.scr==='wait')begin();else if(C&&!live&&!need)fb().then(()=>AU.currentUser?.uid===C?.uid&&listen()).catch(()=>{})});addEventListener('offline',soft)}
+ addEventListener('online',()=>{if(!C&&G.scr==='wait')begin();else if(C&&!need)fb().then(()=>{if(AU.currentUser?.uid!==C?.uid)return;if(unsub.length)kick();else listen()}).catch(()=>{})});addEventListener('offline',soft)}

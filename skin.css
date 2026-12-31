@@ -140,7 +140,7 @@ html:is([data-size=l],[data-size=x]) :is(.pt,.big,.ban) .bal b i{display:block;m
 @media(prefers-reduced-motion:reduce){.hero::before,.sh::before,dialog::backdrop{animation:none!important}}
 
 /* ---------- نمای کامپیوتر (کلاس dk را render می‌گذارد؛ صفحه‌ی ورود مثل گوشی می‌ماند) ---------- */
-#nav .x,#nav .nb{display:none}
+html:not(.dk) #nav .x,html:not(.dk) #nav .nb{display:none!important}
 .dk{--sw:236px}
 .dk[data-skin] #view{padding:0 24px 40px;padding-inline-start:calc(var(--sw) + 24px)}
 .dk .pt{padding:22px 0 8px}.dk .pt .month,.dk[data-skin=night] .pt .acts{max-width:460px}.dk .pt .month{margin-inline:auto}.dk .pt h1+.month{margin-inline:0}

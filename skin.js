@@ -20,7 +20,7 @@ DKQ.addEventListener('change',()=>{H.classList.remove('dk');if(!$('#nav').hidden
 
 /* ---------- صفحه‌ی خانه ---------- */
 const ring=(p,w=9,n='')=>`<div class="ring"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" stroke-width="${w}"/><circle class="v" cx="40" cy="40" r="34" stroke-width="${w}" pathLength="100" stroke-dasharray="${Math.min(p,100)} 200"${p>0?'':' stroke="none"'}/></svg>${n||`<b>${fd(Math.round(p))}%</b>`}</div>`;
-function homeParts(){const a=inM(mk),l5=order([...a,...moves().filter(x=>mkey(x.date)===mk)]).slice(0,5),i=sum(a,'in'),o=sum(a,'out'),b=S.budget,p=b?o/b*100:0,s=skin(),hue=p>100?'--act:var(--out)':p>80?'--act:var(--warn)':'';
+function homeParts(){const a=inM(mk),l5=order([...a,...moves().filter(x=>!x.hid&&mkey(x.date)===mk)]).slice(0,5),i=sum(a,'in'),o=sum(a,'out'),b=S.budget,p=b?o/b*100:0,s=skin(),hue=p>100?'--act:var(--out)':p>80?'--act:var(--warn)':'';
  const left=p>100?L('{0} تومان بیشتر از بودجه خرج شده',fa(o-b)):L('{0} تومان از {1} تومان مانده',fa(b-o),fa(b));
  return{a,i,o,b,p,left,
   bal:`<div class="bal"><span>${L('موجودی کل')}</span><b data-n="bal">${signed(total())}<i>${L('تومان')}</i></b>${pigLine()}</div>`,
@@ -65,7 +65,7 @@ let lastN={},seenTx=null,prevTab='',goT;
 function count(el){const k=el.dataset.n,node=[...el.childNodes].find(n=>n.nodeType===3&&/\d/.test(n.data));if(!node)return;const txt=node.data,to=+txt.replace(/\D/g,''),from=lastN[k]||0;lastN[k]=to;if(from===to||calm()||document.hidden)return;
  const t0=performance.now(),at=v=>txt.replace(/\d[\d,]*/,Math.round(v).toLocaleString('en-US')),step=t=>{if(!node.isConnected)return;const p=Math.max(0,Math.min(1,(t-t0)/800));node.data=p<1?at(from+(to-from)*(1-Math.pow(1-p,4))):txt;if(p<1)requestAnimationFrame(step)};node.data=at(from);requestAnimationFrame(step);setTimeout(()=>{node.data=txt},1000)}
 function animate(){const v=$('#view'),fresh=prevTab!==tab+skin();prevTab=tab+skin();v.querySelectorAll('[data-n]').forEach(count);
- if(seenTx&&!fresh)v.querySelectorAll('.tx[data-act=edit]').forEach(x=>seenTx.has(x.dataset.id)||x.classList.add('new'));seenTx=new Set(S.tx.map(t=>t.id));
+ if(seenTx&&!fresh)v.querySelectorAll('.tx[data-act=edit]').forEach(x=>seenTx.has(x.dataset.id)||x.classList.add('new'));seenTx=new Set([...S.tx,...S.own].map(t=>t.id));
  if(!fresh||calm())return;for(const p of v.querySelectorAll('.wrap,.card,.qc'))[...p.children].forEach((x,k)=>x.style.setProperty('--n',Math.min(k,8)));
  v.classList.remove('go');void v.offsetWidth;v.classList.add('go');clearTimeout(goT);goT=setTimeout(()=>v.classList.remove('go'),1500)}
 // برگه هنگام بستن پایین می‌رود: یک کپی بی‌اثر حرکت می‌کند تا کار برنامه منتظر نماند. کشیدن بالای برگه به پایین هم آن را می‌بندد

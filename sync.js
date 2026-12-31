@@ -6,7 +6,7 @@ const CFG=window.FIREBASE_CONFIG,APP_URL=location.origin+location.pathname.repla
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let fbp=null,AU=null,FS=null,GEN=0,unsub=[],live=false,mem=[],fly=new Map,need=false,claimed=false;
 const rid=n=>{const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';let s='';while(s.length<n)for(const x of crypto.getRandomValues(new Uint8Array(n*2)))if(x<248&&s.length<n)s+=a[x%62];return s};
-const fb=()=>fbp=fbp||new Promise((ok,no)=>{const s=document.createElement('script');s.src='firebase.js?v=35';s.onload=()=>{try{const x=FB.start(CFG);AU=x.auth;FS=x.fs;FB.emu?.(AU,FS);const u=FB.onAuthStateChanged(AU,()=>{u();ok()})}catch(e){no(e)}};s.onerror=()=>{fbp=null;no({code:'unavailable'})};document.head.append(s)});
+const fb=()=>fbp=fbp||new Promise((ok,no)=>{const s=document.createElement('script');s.src='firebase.js?v=36';s.onload=()=>{try{const x=FB.start(CFG);AU=x.auth;FS=x.fs;FB.emu?.(AU,FS);const u=FB.onAuthStateChanged(AU,()=>{u();ok()})}catch(e){no(e)}};s.onerror=()=>{fbp=null;no({code:'unavailable'})};document.head.append(s)});
 const wait=(p,ms=25000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),ms))]);
 const at=(...p)=>FB.doc(FS,'homes',...p);
 const mine=()=>C&&S.members.find(m=>m.uid===C.uid);
@@ -100,7 +100,7 @@ const boxT={},boxRetry=k=>{if(FS&&AU.currentUser&&Date.now()-(boxT[k]||0)>5000){
 let remT0=0;window.remRetry=()=>{if(FS&&AU.currentUser&&Date.now()-remT0>5000){remT0=Date.now();remOn(C.hid,GEN)}};
 function catsHelp(){open(top_(L('دسته‌ها'))+`<div class="sb"><p style="font-weight:600">${L('یک کار یک‌باره مانده است.')}</p><p>${C.owner?L('برای ذخیره‌ی دسته‌ها باید متن تازه‌ی Rules در Firebase گذاشته شود. بعد از آن «دوباره امتحان کن» را بزنید.'):L('برای تغییر دسته‌ها، سازنده‌ی حساب خانه باید تنظیمات Firebase را به‌روز کند.')}</p><p class="out" id="cH" role="alert"></p></div><div class="sf"><button class="btn" data-act="catsTry">${L('دوباره امتحان کن')}</button></div>`)}
 A.catsTry=async(d,b)=>{b.disabled=true;await Promise.race([catsOn(C.hid,GEN),new Promise(r=>setTimeout(r,12000))]);if(!C||!D.open)return;if(catsOff){b.disabled=false;$('#cH').textContent=L('هنوز فعال نشده. اگر همین الان Rules را عوض کرده‌اید، یک دقیقه‌ی دیگر امتحان کنید.')}else A.cats({})};
-function leave(){catsOff=remOff=planOff=ownOff=false;pigO=0;stop();C=null;fly.clear();mem=[];claimed=false;LS.set(CK,null);LS.set(LK,null);lockClear();S=loadLocal();mk=mkey(today());fu='';if(D.open)close()}
+function leave(){catsOff=remOff=planOff=ownOff=false;pigO=0;acc='h';stop();C=null;fly.clear();mem=[];claimed=false;LS.set(CK,null);LS.set(LK,null);lockClear();S=loadLocal();mk=mkey(today());fu='';if(D.open)close()}
 function gone(){leave();gate('home',L('دسترسی شما به آن خانه قطع شده است.'))}
 
 /* ---------- ورود، ساختن و پیوستن ---------- */

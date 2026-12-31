@@ -10,7 +10,7 @@ let saList=[],saLast=0,saWant=false,saOpen=false;
 function saRead(){saList=[];if(!saOn()||!saReady())return;const st=saGet();let raw;try{raw=JSON.parse(saB().smsRead(String(st.from)))}catch(e){return}
  const seen=new Set;for(const m of raw){const d=new Date(m.t),p=n=>String(n).padStart(2,'0'),day=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),known=m.k||(st.trust||[]).includes(m.s);
   for(const x of parseSms(m.b,day,p(d.getHours())+':'+p(d.getMinutes()))){const near=t=>Math.abs(Date.parse(t.date)-Date.parse(x.date))<=864e5;
-   x.dup=x.dup||seen.has(x.key);seen.add(x.key);x.src=m.s;x.unk=!known;x.maybe=!x.dup&&S.tx.some(t=>!t.sms&&t.type===x.type&&t.a===x.a&&near(t));x.off=x.unk||x.maybe;saList.push(x)}}
+   x.dup=x.dup||seen.has(x.key);seen.add(x.key);x.src=m.s;x.unk=!known;x.maybe=!x.dup&&[...S.tx,...mine_()].some(t=>!t.sms&&t.type===x.type&&t.a===x.a&&near(t));x.off=x.unk||x.maybe;saList.push(x)}}
  saLast=raw.length?raw[raw.length-1].t:0;saList=saList.filter(x=>!x.dup);if(!saList.length&&saLast){st.from=saLast;saSet(st)}}
 const saCard=()=>saList.length&&saOn()?`<section class="card"><button class="set" data-act="saOpen">${ic('sms')}<span>${L('{0} تراکنش از پیامک بانک',fd(saList.length))}<small>${L('ببینید و ثبت کنید')}</small></span>${ic('left')}</button></section>`:'';
 function saCheck(){if(!saNew())return;if(saB().smsTapped())saWant=true;if(!(saOpen&&D.open)){const n=saList.map(x=>x.key).join();saRead();if(n!==saList.map(x=>x.key).join()&&tab==='home'&&saReady())render()}saGo()}

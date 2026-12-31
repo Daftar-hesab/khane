@@ -256,3 +256,9 @@ html:is([data-size=l],[data-size=x]) .tx .t :is(b,small){white-space:normal;over
 .tx .m.mv{color:var(--mut)}
 
 .seg.sett button{display:flex;align-items:center;justify-content:center;gap:8px}
+.acf{display:grid;gap:8px}.acf .seg button,.acc button{display:flex;align-items:center;justify-content:center;gap:7px;padding:4px 8px;line-height:1.5}.acf svg,.acc svg{width:19px;height:19px;flex:none}.acf .chips{margin-inline:0;padding-inline:0}.ach{display:block}
+.acs2{display:grid;gap:8px;margin-block:4px}.acs2 .seg button{min-height:40px;font-size:calc(14px*var(--fs))}
+.two2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mnet{text-align:center;font-weight:800;font-size:calc(18px*var(--fn))}
+.rem .pgd{flex:none;width:44px;height:44px;display:grid;place-items:center;color:var(--out)}.rem .pgd svg{width:20px;height:20px}
+.pt .acc{margin-bottom:10px;color:var(--ink)}
+.mem .tx .t small,.mep .tx .t small{white-space:normal}
